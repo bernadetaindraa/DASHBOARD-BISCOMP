@@ -1,26 +1,14 @@
-{{-- ==========================================
-     TAB 1: INCOMPLETE DATA
-========================================== --}}
-
-{{-- FILTER SECTION --}}
-<div class="content-card p-3 mb-4">
+<!-- <div class="content-card p-3 mb-4">
     <div class="d-flex align-items-center mb-3">
-        <div>
-            <h6 class="fw-bold mb-1" style="color: var(--brand-navy); font-size: 14pt;">
-                <i class="bi bi-funnel me-2"></i>
-                Project Filters
-            </h6>
-        </div>
+        <h6 class="fw-bold mb-0" style="color: var(--brand-navy); font-size: 14pt;">
+            <i class="bi bi-funnel me-2"></i>Project Filters
+        </h6>
     </div>
 
     <form method="GET" action="{{ route('dashboard') }}">
         <div class="row g-3 align-items-end">
-
-            {{-- FILTER YEAR --}}
             <div class="col-md-3">
-                <label class="form-label fw-semibold text-secondary" style="font-size: 11pt;">
-                    Year
-                </label>
+                <label class="form-label fw-semibold text-secondary" style="font-size: 11pt;">Year</label>
                 <select name="year" class="form-select form-select-sm py-2">
                     <option value="">All Years</option>
                     @foreach($years as $year)
@@ -31,39 +19,34 @@
                 </select>
             </div>
 
-            {{-- SEARCH PROJECT --}}
             <div class="col-md-6">
-                <label class="form-label fw-semibold text-secondary" style="font-size: 11pt;">
-                    Search Project
-                </label>
+                <label class="form-label fw-semibold text-secondary" style="font-size: 11pt;">Search Project</label>
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-light">
                         <i class="bi bi-search text-secondary"></i>
                     </span>
-                    <input 
-                        type="text" 
-                        name="search" 
-                        class="form-control py-2" 
-                        value="{{ request('search') }}" 
+                    <input
+                        type="text"
+                        name="search"
+                        class="form-control py-2"
+                        value="{{ request('search') }}"
                         placeholder="Project Code / Customer / Group">
                 </div>
             </div>
 
-            {{-- ACTION BUTTON --}}
             <div class="col-md-3">
                 <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary btn-sm flex-fill py-2" style="background-color: var(--brand-blue);">
-                        <i class="bi bi-funnel me-1"></i> Filter
+                    <button type="submit" class="btn btn-primary btn-sm flex-fill">
+                        <i class="bi bi-funnel"></i> Filter
                     </button>
-                    <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm flex-fill py-2">
-                        <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+                    <a href="{{ route('dashboard') }}" class="btn btn-secondary btn-sm flex-fill">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
                     </a>
                 </div>
             </div>
-
         </div>
     </form>
-</div>
+</div> -->
 
 
 {{-- ==========================================
@@ -77,7 +60,7 @@
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="stat-label text-uppercase text-white-50" style="font-size: 10pt; letter-spacing: 0.5px;">
-                        Business Compliance
+                        {{ __('Business Compliance') }}
                     </div>
                     <div class="stat-value text-white fw-bold my-1" style="font-size: 18pt;">
                         {{ number_format($compliancePercentage, 2) }}%
@@ -88,7 +71,7 @@
                 </div>
             </div>
             <div class="stat-description text-white-50" style="font-size: 10pt;">
-                Percentage of verified documents
+                {{ __('Percentage of verified documents') }}
             </div>
         </div>
     </div>
@@ -99,7 +82,7 @@
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="stat-label text-uppercase text-muted" style="font-size: 10pt; letter-spacing: 0.5px;">
-                        Total Projects
+                        {{ __('Total Projects') }}
                     </div>
                     <div class="stat-value fw-bold my-1" style="font-size: 18pt;">
                         {{ number_format($totalProjects) }}
@@ -110,7 +93,7 @@
                 </div>
             </div>
             <div class="stat-description text-muted" style="font-size: 10pt;">
-                <strong>{{ number_format($totalPeriods) }}</strong> project periods
+                <strong>{{ number_format($totalPeriods) }}</strong> {{ __('project periods') }}
             </div>
         </div>
     </div>
@@ -121,7 +104,7 @@
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="stat-label text-uppercase text-white-50" style="font-size: 10pt; letter-spacing: 0.5px;">
-                        Verified Documents
+                        {{ __('Verified Documents') }}
                     </div>
                     <div class="stat-value text-white fw-bold my-1" style="font-size: 18pt;">
                         {{ number_format($verifiedDocuments) }}
@@ -132,7 +115,7 @@
                 </div>
             </div>
             <div class="stat-description text-white-50" style="font-size: 10pt;">
-                Out of {{ number_format($totalDocuments) }} total documents
+                {{ __('Out of :count total documents', ['count' => number_format($totalDocuments)]) }}
             </div>
         </div>
     </div>
@@ -143,7 +126,7 @@
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="stat-label text-uppercase text-muted" style="font-size: 10pt; letter-spacing: 0.5px;">
-                        Unverified Documents
+                        {{ __('Unverified Documents') }}
                     </div>
                     <div class="stat-value text-danger fw-bold my-1" style="font-size: 18pt;">
                         {{ number_format($incompleteDocuments) }}
@@ -154,64 +137,25 @@
                 </div>
             </div>
             <div class="stat-description text-muted" style="font-size: 10pt;">
-                Pending or rejected documents
+                {{ __('Pending or rejected documents') }}
             </div>
         </div>
     </div>
 
 </div>
 
-
-{{-- ==========================================
-     INCOMPLETE DATA SUMMARY ALERT
-========================================== --}}
-<div class="content-card p-3 mb-4">
-    <div class="d-flex justify-content-between align-items-start mb-3">
-        <div>
-            <h6 class="fw-bold mb-1" style="color: var(--brand-navy); font-size: 14pt;">
-                <i class="bi bi-clipboard-data me-2"></i>
-                Incomplete Data Summary
-            </h6>
-        </div>
-    </div>
-
-    @if($incompleteDocuments > 0)
-        <div class="alert alert-warning d-flex align-items-center mb-0 py-2 px-3" role="alert" style="font-size: 11pt;">
-            <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
-            <div>
-                There are <strong>{{ number_format($incompleteDocuments) }}</strong> unverified documents out of 
-                <strong>{{ number_format($totalDocuments) }}</strong> total checklist documents. 
-                Please review the breakdown below or check the monitoring menu.
-            </div>
-        </div>
-    @else
-        <div class="alert alert-success d-flex align-items-center mb-0 py-2 px-3" role="alert" style="font-size: 11pt;">
-            <i class="bi bi-check-circle-fill fs-4 me-3"></i>
-            <div>
-                All documents recorded in the checklist have been successfully verified.
-            </div>
-        </div>
-    @endif
-</div>
-
-
-{{-- ==========================================
-     2 SECTIONS: DOCUMENT BREAKDOWN & AMS SUMMARY
-========================================== --}}
 <div class="row g-3">
 
-    {{-- KIRI: GRAFIK / TABEL JUMLAH DOKUMEN (GI, RR, PI, PA, Proposal, Kontrak) --}}
-    
     <div class="col-xl-7">
         <div class="content-card p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="fw-bold mb-0" style="color: var(--brand-navy); font-size: 13pt;">
                     <i class="bi bi-graph-up me-2 text-primary"></i>
-                    Document Completion Comparison
+                    {{ __('Document Completion Comparison') }}
                 </h6>
 
                 <span class="badge bg-light text-secondary border" style="font-size: 9pt;">
-                    Verified vs Total
+                    {{ __('Verified vs Total') }}
                 </span>
             </div>
 
@@ -228,23 +172,23 @@
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="fw-bold mb-0" style="color: var(--brand-navy); font-size: 13pt;">
                     <i class="bi bi-people-fill me-2 text-danger"></i>
-                    Incomplete Projects by AMS
+                    {{ __('Incomplete Projects by AMS') }}
                 </h6>
-                <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size: 9pt;">Needs Attention</span>
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size: 9pt;">{{ __('Needs Attention') }}</span>
             </div>
 
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0" style="font-size: 10pt;">
                     <thead class="table-light">
                         <tr>
-                            <th class="py-2">AMS Name</th>
-                            <th class="text-center py-2">Incomplete Projects</th>
+                            <th class="py-2">{{ __('AMS Name') }}</th>
+                            <th class="text-center py-2">{{ __('Incomplete Projects') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($amsIncompleteSummary ?? [] as $row)
                             @php
-                                $amsName = $row->amsUser ? $row->amsUser->name : 'Unassigned AMS';
+                                $amsName = $row->amsUser ? $row->amsUser->name : __('Unassigned AMS');
                             @endphp
                             <tr>
                                 <td>
@@ -257,7 +201,7 @@
                                 </td>
                                 <td class="text-center">
                                     <span class="badge bg-danger px-2 py-1" style="font-size: 9pt;">
-                                        {{ $row->total }} Projects
+                                        {{ $row->total }} {{ __('Projects') }}
                                     </span>
                                 </td>
                             </tr>
@@ -265,7 +209,7 @@
                             <tr>
                                 <td colspan="2" class="text-center text-muted py-3">
                                     <i class="bi bi-check-circle text-success fs-5 d-block mb-1"></i>
-                                    No incomplete projects assigned to AMS.
+                                    {{ __('No incomplete projects assigned to AMS.') }}
                                 </td>
                             </tr>
                         @endforelse
@@ -281,51 +225,45 @@
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="fw-bold mb-0" style="color: var(--brand-navy); font-size: 13pt;">
                     <i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>
-                    Lowest Compliance Projects (Top 10)
+                    {{ __('Lowest Compliance Projects (Top 10)') }}
                 </h6>
-                <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size: 9pt;">Needs Attention</span>
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size: 9pt;">{{ __('Needs Attention') }}</span>
             </div>
 
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0" style="font-size: 10pt;">
                     <thead class="table-light">
                         <tr>
-                            <th class="py-2">Project Code / Customer</th>
-                            <th class="py-2">AMS</th>
-                            <th class="text-center py-2">Compliance</th>
-                            <th class="text-center py-2">Action</th>
+                            <th class="py-2">{{ __('Project Code / Customer') }}</th>
+                            <th class="py-2">{{ __('AMS') }}</th>
+                            <th class="text-center py-2">{{ __('Compliance') }}</th>
+                            <th class="text-center py-2">{{ __('Action') }}</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @php
-                            // Mengambil 10 project periode dengan persentase kelengkapan terendah
-                            $lowestCompliancePeriods = $periods->getCollection()->sortBy(function($period) {
-                                $verified = $period->documents->where('status', 'verified')->count();
-                                $total = $period->documents->count();
-                                return $total > 0 ? ($verified / $total) * 100 : 0;
-                            })->take(10);
-                        @endphp
-
-                        @forelse($lowestCompliancePeriods as $period)
+                        @forelse($lowestCompliancePeriods ?? [] as $period)
                             @php
-                                $verified = $period->documents->where('status', 'verified')->count();
-                                $total = $period->documents->count();
-                                $percentage = $total > 0 ? round(($verified / $total) * 100) : 0;
+                                $verified = $period->compliance_verified_count
+                                    ?? $period->documents->where('status', 'verified')->count();
+                                $total = $period->compliance_total_count ?? 7;
+                                $percentage = $period->compliance_percentage
+                                    ?? ($total > 0 ? round(($verified / $total) * 100) : 0);
                             @endphp
                             <tr>
                                 <td>
                                     <span class="fw-bold text-dark">{{ $period->project->project_code ?? '-' }}</span>
-                                    <div class="text-muted" style="font-size: 8.5pt;">{{ $period->project->customer_name ?? '-' }} (Period {{ $period->period_number }})</div>
+                                    <div class="text-muted" style="font-size: 8.5pt;">{{ $period->project->customer_name ?? '-' }} ({{ __('Period') }} {{ $period->period_number }})</div>
                                 </td>
                                 <td>{{ $period->amsUser->name ?? '-' }}</td>
                                 <td class="text-center">
                                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 fw-bold" style="font-size: 9pt;">
                                         {{ $percentage }}%
                                     </span>
+                                    <div class="text-muted mt-1" style="font-size: 8pt;">{{ $verified }}/{{ $total }} {{ __('docs') }}</div>
                                 </td>
                                 <td class="text-center">
-                                    <a href="{{ route('projects.show', $period->project_id) }}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 8.5pt;">
-                                        Detail
+                                    <a href="{{ route('projects.show', $period->project_id) }}" class="btn btn-sm btn-primary">
+                                        {{ __('Detail') }}
                                     </a>
                                 </td>
                             </tr>
@@ -333,7 +271,7 @@
                             <tr>
                                 <td colspan="4" class="text-center text-muted py-3">
                                     <i class="bi bi-check-circle text-success fs-5 d-block mb-1"></i>
-                                    No projects found.
+                                    {{ __('No projects found.') }}
                                 </td>
                             </tr>
                         @endforelse

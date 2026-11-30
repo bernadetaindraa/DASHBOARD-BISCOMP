@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DocumentEvidence extends Model
 {
+    protected $table = 'document_evidences';
+
     protected $fillable = [
         'project_period_document_id',
         'uploaded_by',

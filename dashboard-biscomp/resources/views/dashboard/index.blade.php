@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard BComp - Garuda Daya Pratama Sejahtera')
-@section('heading', 'Business Compliance Dashboard')
+@section('title', __('Dashboard') . ' BComp - Garuda Daya Pratama Sejahtera')
+@section('heading', __('Business Compliance Dashboard'))
 
 @section('content')
 
@@ -81,17 +81,17 @@
             <ul class="nav nav-pills dashboard-tabs" id="dashboardTab" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" id="incomplete-tab" data-bs-toggle="tab" data-bs-target="#incomplete" type="button" role="tab" aria-controls="incomplete" aria-selected="true">
-                        <i class="bi bi-exclamation-circle fs-6"></i> Incomplete Data
+                        <i class="bi bi-exclamation-circle fs-6"></i> {{ __('Incomplete Data') }}
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="statistics-tab" data-bs-toggle="tab" data-bs-target="#statistics" type="button" role="tab" aria-controls="statistics" aria-selected="false">
-                        <i class="bi bi-bar-chart-fill fs-6"></i> Statistics & Charts
+                        <i class="bi bi-bar-chart-fill fs-6"></i> {{ __('Statistics & Charts') }}
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="monitoring-tab" data-bs-toggle="tab" data-bs-target="#monitoring" type="button" role="tab" aria-controls="monitoring" aria-selected="false">
-                        <i class="bi bi-check2-square fs-6"></i> Monitoring Checklist
+                        <i class="bi bi-check2-square fs-6"></i> {{ __('Monitoring Checklist') }}
                     </button>
                 </li>
             </ul>
@@ -157,7 +157,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             datasets: [
                 {
-                    label: 'Total Data',
+                    label: @json(__('Total Data')),
                     data: totalData,
                     borderColor: '#1e3a8a',
                     backgroundColor: 'rgba(30, 58, 138, 0.08)',
@@ -169,7 +169,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     fill: false
                 },
                 {
-                    label: 'Terpenuhi',
+                    label: @json(__('Fulfilled')),
                     data: verifiedData,
                     borderColor: '#10b981',
                     backgroundColor: 'rgba(16, 185, 129, 0.08)',
@@ -218,7 +218,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     },
                     title: {
                         display: true,
-                        text: 'Document Type'
+                        text: @json(__('Document Type'))
                     }
                 },
 
@@ -229,7 +229,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     },
                     title: {
                         display: true,
-                        text: 'Number of Documents'
+                        text: @json(__('Number of Documents'))
                     }
                 }
             }

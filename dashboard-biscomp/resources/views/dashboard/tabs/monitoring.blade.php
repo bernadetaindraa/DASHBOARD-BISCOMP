@@ -1,359 +1,1182 @@
 <style>
-    /* =========================================
-    MONITORING TABLE
-    ========================================= */
 
+/* =========================================
+   PROJECT MONITORING - LIGHT THEME
+========================================= */
+
+.monitoring-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 20px;
+    color: #334155;
+}
+
+.monitoring-card h5 {
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.monitoring-card p {
+    color: #64748b;
+}
+
+/* TOOLBAR */
+
+.monitoring-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.freeze-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #475569;
+    font-size: 11px;
+}
+
+.freeze-controls button {
+    width: 27px;
+    height: 25px;
+    background: #fff;
+    border: 1px solid #dbe3ed;
+    border-radius: 5px;
+    color: #334155;
+    cursor: pointer;
+}
+
+.freeze-controls button:hover {
+    background: #f1f5f9;
+}
+
+.freeze-count {
+    min-width: 42px;
+    text-align: center;
+    font-weight: 600;
+}
+
+.table-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 13px;
+    font-size: 10px;
+    color: #475569;
+}
+
+.table-options label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    cursor: pointer;
+}
+
+/* SEARCH */
+
+.monitoring-search {
+    width: 280px;
+    max-width: 100%;
+}
+
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 32px;
+    background: #fff;
+    border: 1px solid #dbe3ed;
+    border-radius: 6px;
+    padding: 0 11px;
+}
+
+.search-box i {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.search-box input {
+    width: 100%;
+    border: none;
+    outline: none;
+    color: #334155;
+    background: transparent;
+    font-size: 11px;
+}
+
+.search-box input::placeholder {
+    color: #94a3b8;
+}
+
+.search-box:focus-within {
+    border-color: #64748b;
+    box-shadow: 0 0 0 3px rgba(100, 116, 139, .10);
+}
+
+/* TABLE WRAPPER */
+
+.monitoring-table-wrapper {
+    width: 100%;
+    max-height: 75vh;
+    overflow: auto;
+    border: 1px solid #dbe3ed;
+    border-radius: 4px;
+    background: #fff;
+    scrollbar-width: thin;
+    scrollbar-color: #94a3b8 #f1f5f9;
+}
+
+.monitoring-table-wrapper::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+.monitoring-table-wrapper::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+.monitoring-table-wrapper::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 10px;
+}
+
+/* TABLE */
+
+.excel-table {
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    color: #334155;
+    font-size: 12px;
+}
+
+.excel-table th,
+.excel-table td {
+    border-right: 1px solid #dbe3ed;
+    border-bottom: 1px solid #dbe3ed;
+    padding: 11px 9px;
+    vertical-align: middle;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* HEADER */
+
+.excel-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #e9eef5;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+    height: 40px;
+}
+
+.excel-table thead th:first-child {
+    background: #e2e8f0;
+}
+
+/* BODY */
+
+.excel-table tbody td {
+    background: #fff;
+    color: #475569;
+    min-height: 60px;
+    white-space: normal;
+}
+
+.excel-table tbody tr:hover td {
+    background: #f8fafc;
+}
+
+/* COLUMN WIDTH */
+
+.excel-table th:nth-child(1),
+.excel-table td:nth-child(1) {
+    width: 45px;
+    min-width: 45px;
+    text-align: center;
+}
+
+.excel-table th:nth-child(2),
+.excel-table td:nth-child(2) {
+    width: 170px;
+    min-width: 170px;
+}
+
+.excel-table th:nth-child(3),
+.excel-table td:nth-child(3) {
+    width: 150px;
+    min-width: 150px;
+}
+
+.excel-table th:nth-child(4),
+.excel-table td:nth-child(4),
+.excel-table th:nth-child(5),
+.excel-table td:nth-child(5) {
+    width: 95px;
+    min-width: 95px;
+}
+
+.excel-table th:nth-child(6),
+.excel-table td:nth-child(6),
+.excel-table th:nth-child(7),
+.excel-table td:nth-child(7) {
+    width: 115px;
+    min-width: 115px;
+}
+
+.excel-table th:nth-child(n+8):nth-child(-n+14),
+.excel-table td:nth-child(n+8):nth-child(-n+14) {
+    width: 100px;
+    min-width: 100px;
+    text-align: center;
+}
+
+.excel-table th:nth-child(15),
+.excel-table td:nth-child(15) {
+    width: 125px;
+    min-width: 125px;
+}
+
+.excel-table th:nth-child(16),
+.excel-table td:nth-child(16) {
+    width: 70px;
+    min-width: 70px;
+    text-align: center;
+}
+
+/* FREEZE COLUMNS */
+
+.excel-table .sticky-col {
+    position: sticky;
+    z-index: 10;
+    background: #f1f5f9 !important;
+}
+
+.excel-table thead .sticky-col {
+    z-index: 30;
+    background: #e2e8f0 !important;
+}
+
+.excel-table .sticky-col-last {
+    border-right: 2px solid #94a3b8 !important;
+    box-shadow: 4px 0 6px rgba(15, 23, 42, .08);
+}
+
+/* FREEZE ACTION */
+
+.excel-table .sticky-action {
+    position: sticky;
+    right: 0;
+    z-index: 15;
+    background: #fff !important;
+    box-shadow: -4px 0 6px rgba(15, 23, 42, .06);
+}
+
+.excel-table thead .sticky-action {
+    z-index: 35;
+    background: #e9eef5 !important;
+}
+
+/* PROJECT INFO */
+
+.customer-cell {
+    color: #1e293b !important;
+    font-weight: 600;
+}
+
+.project-code {
+    color: #1d4ed8;
+    font-weight: 600;
+}
+
+/* STATUS */
+
+.status-badge {
+    display: inline-block;
+    padding: 4px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.status-verified {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.status-empty {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+/* COMPLIANCE */
+
+.compliance-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 100px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.compliance-progress {
+    width: 55px;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.compliance-progress-bar {
+    height: 100%;
+    background: #2563eb;
+    border-radius: 10px;
+}
+
+/* ACTION MENU */
+
+.detail-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: #475569;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.detail-button:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.action-menu {
+    min-width: 150px;
+    padding: 5px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .12);
+}
+
+.action-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 9px;
+    border-radius: 5px;
+    color: #334155;
+    font-size: 11px;
+}
+
+.action-menu .dropdown-item:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.action-menu .dropdown-divider {
+    border-color: #e2e8f0;
+}
+
+.action-menu .delete-item,
+.action-menu .delete-item i {
+    color: #dc2626;
+}
+
+/* EMPTY STATE */
+
+.empty-state {
+    color: #64748b !important;
+    padding: 35px !important;
+    text-align: center;
+}
+
+/* LEGEND */
+
+.monitoring-legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 12px 2px;
+    margin-top: 8px;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.legend-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: #64748b;
+}
+
+.legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.dot-verified { background: #22c55e; }
+.dot-pending { background: #f59e0b; }
+.dot-rejected { background: #ef4444; }
+.dot-empty { background: #94a3b8; }
+
+/* PAGINATION */
+
+.monitoring-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 13px;
+}
+
+.pagination-info {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.pagination-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.pagination-controls label {
+    color: #64748b;
+    font-size: 10px;
+    margin: 0;
+}
+
+.per-page-select {
+    background: #fff;
+    border: 1px solid #dbe3ed;
+    border-radius: 5px;
+    padding: 5px 8px;
+    color: #334155;
+    font-size: 11px;
+}
+
+.monitoring-pagination .pagination {
+    margin: 0;
+    gap: 3px;
+}
+
+.monitoring-pagination .page-link {
+    background: #fff;
+    border: 1px solid #dbe3ed;
+    color: #475569;
+    font-size: 11px;
+    border-radius: 5px;
+}
+
+.monitoring-pagination .page-item.active .page-link {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #fff;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
     .monitoring-card {
-        background: #fff;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 20px;
+        padding: 12px;
     }
 
-    .excel-table {
-        width: 100%;
-        margin-bottom: 0;
-        border-collapse: collapse;
-        font-size: 12pt;
-        color: #334155;
+    .monitoring-toolbar {
+        align-items: flex-start;
     }
 
-    .excel-table thead th {
-        background: #f1f5f9;
-        color: #334155;
-        font-size: 12pt;
-        font-weight: 700;
-        padding: 12px 10px;
-        border-bottom: 1px solid #dbe3ed;
-        white-space: nowrap;
-        vertical-align: middle;
+    .table-options {
+        gap: 8px;
     }
-
-    .excel-table tbody td {
-        font-size: 12pt;
-        padding: 12px 10px;
-        border-bottom: 1px solid #edf0f4;
-        white-space: nowrap;
-        vertical-align: middle;
-    }
-
-    .excel-table tbody tr:hover {
-        background: #f8fafc;
-    }
-
-    .customer-cell {
-        font-weight: 600;
-        color: #1e293b;
-    }
-
-    .project-code {
-        color: #1d4ed8;
-        font-weight: 600;
-    }
-
-    /* =========================================
-    SEARCH
-    ========================================= */
 
     .monitoring-search {
-        width: 280px;
-        max-width: 100%;
-    }
-
-    .search-box {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        background: #fff;
-        border: 1px solid #dbe3ed;
-        border-radius: 8px;
-        padding: 9px 12px;
-    }
-
-    .search-box i {
-        color: #64748b;
-        font-size: 13px;
-    }
-
-    .search-box input {
         width: 100%;
-        border: none;
-        outline: none;
-        font-size: 11pt;
-        color: #334155;
-        background: transparent;
     }
-
-    .search-box:focus-within {
-        border-color: #64748b;
-        box-shadow: 0 0 0 3px rgba(100, 116, 139, .10);
-    }
-
-    /* =========================================
-    STATUS BADGES
-    ========================================= */
-
-    .status-badge {
-        display: inline-block;
-        padding: 5px 9px;
-        border-radius: 5px;
-        font-size: 10pt;
-        font-weight: 600;
-        text-align: center;
-    }
-
-    .status-verified {
-        background: #dcfce7;
-        color: #166534;
-    }
-
-    .status-pending {
-        background: #fef3c7;
-        color: #92400e;
-    }
-
-    .status-rejected {
-        background: #fee2e2;
-        color: #991b1b;
-    }
-
-    .status-empty {
-        background: #f1f5f9;
-        color: #64748b;
-    }
-
-    /* =========================================
-    COMPLIANCE
-    ========================================= */
-
-    .compliance-cell {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-width: 100px;
-        font-size: 11pt;
-        font-weight: 600;
-    }
-
-    .compliance-progress {
-        width: 65px;
-        height: 7px;
-        background: #e2e8f0;
-        border-radius: 10px;
-        overflow: hidden;
-    }
-
-    .compliance-progress-bar {
-        height: 100%;
-        background: #2563eb;
-        border-radius: 10px;
-    }
-
-    /* =========================================
-    THREE DOT ACTION MENU
-    ========================================= */
-
-    .detail-button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 32px;
-        height: 32px;
-        border: none;
-        border-radius: 6px;
-        background: transparent;
-        color: #475569;
-        font-size: 17px;
-        cursor: pointer;
-    }
-
-    .detail-button:hover,
-    .detail-button:focus {
-        background: #f1f5f9;
-        color: #1e293b;
-    }
-
-    .action-menu {
-        min-width: 175px;
-        padding: 6px;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, .12);
-    }
-
-    .action-menu .dropdown-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 9px 10px;
-        border-radius: 5px;
-        font-size: 11pt;
-        color: #334155;
-    }
-
-    .action-menu .dropdown-item i {
-        width: 17px;
-        font-size: 14px;
-        color: #64748b;
-    }
-
-    .action-menu .dropdown-item:hover {
-        background: #f1f5f9;
-    }
-
-    .action-menu .delete-item,
-    .action-menu .delete-item i {
-        color: #dc2626;
-    }
-
-    .action-menu .delete-item:hover {
-        background: #fef2f2;
-    }
-
-    .action-menu .dropdown-divider {
-        margin: 5px 0;
-    }
-
-    /* =========================================
-    STATUS LEGEND
-    ========================================= */
-
-    .monitoring-legend {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 18px;
-        padding: 15px 2px;
-        margin-top: 10px;
-        border-top: 1px solid #e2e8f0;
-        border-bottom: 1px solid #e2e8f0;
-    }
-
-    .legend-title {
-        font-size: 11pt;
-        font-weight: 700;
-        color: #334155;
-    }
-
-    .legend-item {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        font-size: 10pt;
-        color: #64748b;
-    }
-
-    .legend-dot {
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-    }
-
-    .dot-verified {
-        background: #22c55e;
-    }
-
-    .dot-pending {
-        background: #f59e0b;
-    }
-
-    .dot-rejected {
-        background: #ef4444;
-    }
-
-    .dot-empty {
-        background: #94a3b8;
-    }
-
-    /* =========================================
-    PAGINATION
-    ========================================= */
 
     .monitoring-pagination {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 15px;
-        padding-top: 17px;
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+/* =========================================
+   PROJECT MONITORING - LIGHT THEME
+========================================= */
+
+.monitoring-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 20px;
+    color: #334155;
+}
+
+.monitoring-card h5 {
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.monitoring-card p {
+    color: #64748b;
+}
+
+/* TOOLBAR */
+
+.monitoring-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.freeze-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #475569;
+    font-size: 11px;
+}
+
+.freeze-controls button {
+    width: 27px;
+    height: 25px;
+    background: #fff;
+    border: 1px solid #dbe3ed;
+    border-radius: 5px;
+    color: #334155;
+    cursor: pointer;
+}
+
+.freeze-controls button:hover {
+    background: #f1f5f9;
+}
+
+.freeze-count {
+    min-width: 42px;
+    text-align: center;
+    font-weight: 600;
+}
+
+.table-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 13px;
+    font-size: 10px;
+    color: #475569;
+}
+
+.table-options label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    cursor: pointer;
+}
+
+/* SEARCH */
+
+.monitoring-search {
+    width: 280px;
+    max-width: 100%;
+}
+
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 32px;
+    background: #fff;
+    border: 1px solid #dbe3ed;
+    border-radius: 6px;
+    padding: 0 11px;
+}
+
+.search-box i {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.search-box input {
+    width: 100%;
+    border: none;
+    outline: none;
+    color: #334155;
+    background: transparent;
+    font-size: 11px;
+}
+
+.search-box input::placeholder {
+    color: #94a3b8;
+}
+
+.search-box:focus-within {
+    border-color: #64748b;
+    box-shadow: 0 0 0 3px rgba(100, 116, 139, .10);
+}
+
+/* TABLE WRAPPER */
+
+.monitoring-table-wrapper {
+    width: 100%;
+    max-height: 75vh;
+    overflow: auto;
+    border: 1px solid #dbe3ed;
+    border-radius: 4px;
+    background: #fff;
+    scrollbar-width: thin;
+    scrollbar-color: #94a3b8 #f1f5f9;
+}
+
+.monitoring-table-wrapper::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+.monitoring-table-wrapper::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+.monitoring-table-wrapper::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 10px;
+}
+
+/* TABLE */
+
+.excel-table {
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    color: #334155;
+    font-size: 12px;
+}
+
+.excel-table th,
+.excel-table td {
+    border-right: 1px solid #dbe3ed;
+    border-bottom: 1px solid #dbe3ed;
+    padding: 11px 9px;
+    vertical-align: middle;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* HEADER */
+
+.excel-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #e9eef5;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+    height: 40px;
+}
+
+.excel-table thead th:first-child {
+    background: #e2e8f0;
+}
+
+/* BODY */
+
+.excel-table tbody td {
+    background: #fff;
+    color: #475569;
+    min-height: 60px;
+    white-space: normal;
+}
+
+.excel-table tbody tr:hover td {
+    background: #f8fafc;
+}
+
+/* COLUMN WIDTH */
+
+.excel-table th:nth-child(1),
+.excel-table td:nth-child(1) {
+    width: 45px;
+    min-width: 45px;
+    text-align: center;
+}
+
+.excel-table th:nth-child(2),
+.excel-table td:nth-child(2) {
+    width: 170px;
+    min-width: 170px;
+}
+
+.excel-table th:nth-child(3),
+.excel-table td:nth-child(3) {
+    width: 150px;
+    min-width: 150px;
+}
+
+.excel-table th:nth-child(4),
+.excel-table td:nth-child(4),
+.excel-table th:nth-child(5),
+.excel-table td:nth-child(5) {
+    width: 95px;
+    min-width: 95px;
+}
+
+.excel-table th:nth-child(6),
+.excel-table td:nth-child(6),
+.excel-table th:nth-child(7),
+.excel-table td:nth-child(7) {
+    width: 115px;
+    min-width: 115px;
+}
+
+.excel-table th:nth-child(n+8):nth-child(-n+14),
+.excel-table td:nth-child(n+8):nth-child(-n+14) {
+    width: 100px;
+    min-width: 100px;
+    text-align: center;
+}
+
+.excel-table th:nth-child(15),
+.excel-table td:nth-child(15) {
+    width: 125px;
+    min-width: 125px;
+}
+
+.excel-table th:nth-child(16),
+.excel-table td:nth-child(16) {
+    width: 70px;
+    min-width: 70px;
+    text-align: center;
+}
+
+/* FREEZE COLUMNS */
+
+.excel-table .sticky-col {
+    position: sticky;
+    z-index: 10;
+    background: #f1f5f9 !important;
+}
+
+.excel-table thead .sticky-col {
+    z-index: 30;
+    background: #e2e8f0 !important;
+}
+
+.excel-table .sticky-col-last {
+    border-right: 2px solid #94a3b8 !important;
+    box-shadow: 4px 0 6px rgba(15, 23, 42, .08);
+}
+
+/* FREEZE ACTION */
+
+.excel-table .sticky-action {
+    position: sticky;
+    right: 0;
+    z-index: 15;
+    background: #fff !important;
+    box-shadow: -4px 0 6px rgba(15, 23, 42, .06);
+}
+
+.excel-table thead .sticky-action {
+    z-index: 35;
+    background: #e9eef5 !important;
+}
+
+/* PROJECT INFO */
+
+.customer-cell {
+    color: #1e293b !important;
+    font-weight: 600;
+}
+
+.project-code {
+    color: #1d4ed8;
+    font-weight: 600;
+}
+
+/* STATUS */
+
+.status-badge {
+    display: inline-block;
+    padding: 4px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.status-verified {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.status-empty {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+/* COMPLIANCE */
+
+.compliance-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 100px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.compliance-progress {
+    width: 55px;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.compliance-progress-bar {
+    height: 100%;
+    background: #2563eb;
+    border-radius: 10px;
+}
+
+/* ACTION MENU */
+
+.detail-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: #475569;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.detail-button:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.action-menu {
+    min-width: 150px;
+    padding: 5px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .12);
+}
+
+.action-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 9px;
+    border-radius: 5px;
+    color: #334155;
+    font-size: 11px;
+}
+
+.action-menu .dropdown-item:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.action-menu .dropdown-divider {
+    border-color: #e2e8f0;
+}
+
+.action-menu .delete-item,
+.action-menu .delete-item i {
+    color: #dc2626;
+}
+
+/* EMPTY STATE */
+
+.empty-state {
+    color: #64748b !important;
+    padding: 35px !important;
+    text-align: center;
+}
+
+/* LEGEND */
+
+.monitoring-legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 12px 2px;
+    margin-top: 8px;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.legend-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: #64748b;
+}
+
+.legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.dot-verified { background: #22c55e; }
+.dot-pending { background: #f59e0b; }
+.dot-rejected { background: #ef4444; }
+.dot-empty { background: #94a3b8; }
+
+/* PAGINATION */
+
+.monitoring-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 13px;
+}
+
+.pagination-info {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.pagination-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.pagination-controls label {
+    color: #64748b;
+    font-size: 10px;
+    margin: 0;
+}
+
+.per-page-select {
+    background: #fff;
+    border: 1px solid #dbe3ed;
+    border-radius: 5px;
+    padding: 5px 8px;
+    color: #334155;
+    font-size: 11px;
+}
+
+.monitoring-pagination .pagination {
+    margin: 0;
+    gap: 3px;
+}
+
+.monitoring-pagination .page-link {
+    background: #fff;
+    border: 1px solid #dbe3ed;
+    color: #475569;
+    font-size: 11px;
+    border-radius: 5px;
+}
+
+.monitoring-pagination .page-item.active .page-link {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #fff;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+    .monitoring-card {
+        padding: 12px;
     }
 
-    .pagination-info {
-        font-size: 10pt;
-        color: #64748b;
+    .monitoring-toolbar {
+        align-items: flex-start;
     }
 
-    .pagination-controls {
-        display: flex;
-        align-items: center;
-        gap: 10px;
+    .table-options {
+        gap: 8px;
     }
 
-    .pagination-controls label {
-        font-size: 10pt;
-        color: #64748b;
-        margin: 0;
+    .monitoring-search {
+        width: 100%;
     }
 
-    .per-page-select {
-        border: 1px solid #dbe3ed;
-        border-radius: 6px;
-        padding: 5px 8px;
-        font-size: 10pt;
-        color: #334155;
-        background: #fff;
+    .monitoring-pagination {
+        align-items: flex-start;
+        flex-direction: column;
     }
+}
 
-    .monitoring-pagination .pagination {
-        margin: 0;
-    }
 
-    .monitoring-pagination .page-link {
-        font-size: 10pt;
-        color: #475569;
-    }
+/* =========================================
+   SORTABLE TABLE HEADER
+========================================= */
 
-    .monitoring-pagination .active .page-link {
-        background: #1e3a8a;
-        border-color: #1e3a8a;
-        color: #fff;
-    }
+.excel-table thead th {
+    white-space: nowrap;
+}
 
-    /* =========================================
-    RESPONSIVE
-    ========================================= */
+.sort-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+}
 
-    @media (max-width: 768px) {
-        .monitoring-card {
-            padding: 14px;
-        }
+.sort-button:hover {
+    color: #1d4ed8;
+}
 
-        .monitoring-search {
-            width: 100%;
-        }
+.sort-icon {
+    color: #94a3b8;
+    font-size: 11px;
+    flex-shrink: 0;
+}
 
-        .monitoring-pagination {
-            align-items: flex-start;
-            flex-direction: column;
-        }
+.sort-button.active .sort-icon {
+    color: #1d4ed8;
+}
 
-        .pagination-controls {
-            flex-wrap: wrap;
-        }
-    }
+/* =========================================
+   DOCUMENT STATUS ICONS
+========================================= */
+
+.document-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.document-verified {
+    background: #dcfce7;
+    color: #16a34a;
+}
+
+.document-pending {
+    background: #fef3c7;
+    color: #d97706;
+}
+
+.document-rejected {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.document-empty {
+    background: #f1f5f9;
+    color: #94a3b8;
+}
+
+.document-status-cell {
+    text-align: center;
+    vertical-align: middle;
+}
+
+.document-status-cell .document-status {
+    margin: auto;
+}
+
 </style>
+
 
 <div class="content-card monitoring-card">
 
-    {{-- HEADER --}}
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
         <div>
-            <h5 class="fw-bold mb-1" style="font-size: 14pt;">
-                Project Monitoring
-            </h5>
-            <p class="text-muted mb-0" style="font-size: 10pt;">
-                Monitoring kelengkapan dokumen Business Compliance
-            </p>
+            <h5 class="mb-0">{{ __('Project Monitoring') }}</h5>
         </div>
 
         <form method="GET"
@@ -362,6 +1185,7 @@
               class="monitoring-search">
 
             <input type="hidden" name="tab" value="monitoring">
+
             <input type="hidden"
                    name="per_page"
                    value="{{ request('per_page', 15) }}"
@@ -369,40 +1193,166 @@
 
             <div class="search-box">
                 <i class="bi bi-search"></i>
+
                 <input type="text"
                        name="search"
                        id="monitoringSearch"
                        value="{{ request('search') }}"
-                       placeholder="Cari project, customer, dokumen...">
+                       placeholder="{{ __('Search project, customer, document...') }}">
             </div>
         </form>
     </div>
 
+
+    {{-- TABLE TOOLBAR --}}
+    <div class="monitoring-toolbar">
+
+        <div class="freeze-controls">
+
+            <span>{{ __('Freeze Panes:') }}</span>
+
+            <button type="button" id="freezeMinus" title="-">
+                <i class="bi bi-dash"></i>
+            </button>
+
+            <span class="freeze-count" id="freezeCount">
+                3 cols
+            </span>
+
+            <button type="button" id="freezePlus" title="+">
+                <i class="bi bi-plus"></i>
+            </button>
+
+        </div>
+
+        <div class="table-options">
+
+            <label>
+                <input type="checkbox" id="freezeActions">
+                {{ __('Freeze Actions (Right)') }}
+            </label>
+
+            <label>
+                <input type="checkbox" id="stickyHeader" checked>
+                {{ __('Sticky Header') }}
+            </label>
+
+            <label>
+                <input type="checkbox" id="scrollBox" checked>
+                {{ __('Scroll Box (Max 75vh)') }}
+            </label>
+
+        </div>
+
+    </div>
+
+
     {{-- TABLE --}}
-    <div class="table-responsive">
+    <div class="monitoring-table-wrapper" id="monitoringTableWrapper">
+
         <table id="monitoringTable" class="table excel-table align-middle">
-            <thead>
-                <tr>
-                    <th>No</th>
-                    <th>Customer</th>
-                    <th>Project Code</th>
-                    <th>Tahun</th>
-                    <th>AMS</th>
-                    <th>Start Date</th>
-                    <th>End Date</th>
-                    <th>Proposal</th>
-                    <th>GI</th>
-                    <th>RR</th>
-                    <th>PA</th>
-                    <th>PI</th>
-                    <th>Kontrak</th>
-                    <th>BoQ</th>
-                    <th>Compliance</th>
-                    <th class="text-center">Detail</th>
-                </tr>
-            </thead>
+            
+        <thead>
+            <tr>
+                <th>
+                    <button type="button" class="sort-button" data-sort="number">
+                        {{ __('No') }} <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="text">
+                        {{ __('Customer') }} <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="text">
+                        {{ __('Project Code') }} <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="number">
+                        {{ __('Year') }} <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="text">
+                        {{ __('AMS') }} <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="date">
+                        {{ __('Start Date') }} <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="date">
+                        {{ __('End Date') }} <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="text">
+                        Proposal <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="text">
+                        GI <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="text">
+                        RR <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="text">
+                        PA <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="text">
+                        PI <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="text">
+                        {{ __('Contract') }} <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="text">
+                        BoQ <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th>
+                    <button type="button" class="sort-button" data-sort="number">
+                        {{ __('Compliance') }} <i class="bi bi-arrow-down-up sort-icon"></i>
+                    </button>
+                </th>
+
+                <th class="text-center">
+                    {{ __('Detail') }}
+                </th>
+            </tr>
+        </thead>
+
 
             <tbody>
+
                 @forelse ($periods as $index => $period)
 
                     @php
@@ -420,7 +1370,7 @@
                             ->where('status', 'verified')
                             ->count();
 
-                        $total = $period->documents->count();
+                        $total = count($documentCodes);
 
                         $percentage = $total > 0
                             ? round(($verified / $total) * 100)
@@ -428,7 +1378,8 @@
                     @endphp
 
                     <tr>
-                        <td>
+
+                        <td data-sort-value="{{ $periods->firstItem() + $index }}">
                             {{ $periods->firstItem() + $index }}
                         </td>
 
@@ -436,29 +1387,35 @@
                             {{ $period->project->customer_name ?? '-' }}
                         </td>
 
-                        <td>
+                        <td data-sort-value="{{ $period->project->project_code ?? '-' }}">
                             <span class="project-code">
                                 {{ $period->project->project_code ?? '-' }}
                             </span>
                         </td>
 
-                        <td>{{ $period->year_entered ?? '-' }}</td>
+                        <td data-sort-value="{{ $period->year_entered ?? 0 }}">
+                            {{ $period->year_entered ?? '-' }}
+                        </td>
 
-                        <td>{{ $period->amsUser->name ?? '-' }}</td>
+                        <td data-sort-value="{{ $period->amsUser->name ?? '-' }}">
+                            {{ $period->amsUser->name ?? '-' }}
+                        </td>
 
-                        <td>
+                        <td data-sort-value="{{ $period->start_date ? $period->start_date->timestamp : 0 }}">
                             {{ $period->start_date
-                                ? $period->start_date->translatedFormat('d F Y')
+                                ? $period->start_date->translatedFormat('d M Y')
                                 : '-' }}
                         </td>
 
-                        <td>
+                        <td data-sort-value="{{ $period->end_date ? $period->end_date->timestamp : 0 }}">
                             {{ $period->end_date
-                                ? $period->end_date->translatedFormat('d F Y')
+                                ? $period->end_date->translatedFormat('d M Y')
                                 : '-' }}
                         </td>
-
+ 
+                        {{-- DOCUMENT STATUS --}}
                         @foreach ($documentCodes as $code)
+
                             @php
                                 $document = $period->documents->first(
                                     fn ($item) =>
@@ -466,34 +1423,62 @@
                                 );
 
                                 $status = $document->status ?? 'not_uploaded';
+
+                                $statusLabel = match ($status) {
+                                    'verified' => 'Verified',
+                                    'pending' => 'Pending',
+                                    'rejected' => 'Rejected',
+                                    default => 'Not Uploaded',
+                                };
                             @endphp
 
-                            <td>
+                            <td class="document-status-cell"
+                                data-sort-value="{{ $statusLabel }}">
+
                                 @if ($status === 'verified')
-                                    <span class="status-badge status-verified">
-                                        Verified
+
+                                    <span class="document-status document-verified"
+                                        title="Verified"
+                                        aria-label="Verified">
+                                        <i class="bi bi-check-lg"></i>
                                     </span>
+
                                 @elseif ($status === 'pending')
-                                    <span class="status-badge status-pending">
-                                        Pending
+
+                                    <span class="document-status document-pending"
+                                        title="Pending"
+                                        aria-label="Pending">
+                                        <i class="bi bi-clock"></i>
                                     </span>
+
                                 @elseif ($status === 'rejected')
-                                    <span class="status-badge status-rejected">
-                                        Rejected
+
+                                    <span class="document-status document-rejected"
+                                        title="Rejected"
+                                        aria-label="Rejected">
+                                        <i class="bi bi-x-lg"></i>
                                     </span>
+
                                 @else
-                                    <span class="status-badge status-empty">
+
+                                    <span class="document-status document-empty"
+                                        title="Not Uploaded"
+                                        aria-label="Not Uploaded">
                                         -
                                     </span>
+
                                 @endif
+
                             </td>
+
                         @endforeach
 
-                        <td>
+                        {{-- COMPLIANCE --}}
+                        <td data-sort-value="{{ $percentage }}">
                             <div class="compliance-cell">
                                 <div class="compliance-progress">
                                     <div class="compliance-progress-bar"
-                                         style="width: {{ $percentage }}%">
+                                        style="width: {{ $percentage }}%">
                                     </div>
                                 </div>
 
@@ -501,75 +1486,80 @@
                             </div>
                         </td>
 
-                        {{-- ACTION MENU --}}
+                        {{-- ACTION --}}
                         <td class="text-center">
+
                             <div class="dropdown">
+
                                 <button class="detail-button"
                                         type="button"
                                         data-bs-toggle="dropdown"
                                         aria-expanded="false"
                                         title="Project actions">
+
                                     <i class="bi bi-three-dots-vertical"></i>
+
                                 </button>
 
                                 <ul class="dropdown-menu dropdown-menu-end action-menu">
-
                                     {{-- VIEW --}}
-                                    <li>
-                                        <a class="dropdown-item"
-                                           href="{{ route('projects.show', $period->project_id) }}">
-                                            <i class="bi bi-eye"></i>
-                                            <span>View</span>
-                                        </a>
-                                    </li>
-
-                                    {{-- ACTIVITY LOG --}}
-                                    <li>
-                                        <a class="dropdown-item"
-                                           href="{{ route('projects.activity-log', $period->project_id) }}">
-                                            <i class="bi bi-clock-history"></i>
-                                            <span>Activity Log</span>
-                                        </a>
-                                    </li>
-
-                                    <li><hr class="dropdown-divider"></li>
+                                    @if($permissions['view_dashboard'])
+                                        <li>
+                                            <a class="dropdown-item"
+                                            href="{{ route('projects.show', $period->project_id) }}">
+                                                <i class="bi bi-eye"></i>
+                                                <span>{{ __('View') }}</span>
+                                            </a>
+                                        </li>
+                                    @endif
 
                                     {{-- EDIT --}}
-                                    <li>
-                                        <a class="dropdown-item"
-                                           href="{{ route('projects.edit', $period->project_id) }}">
-                                            <i class="bi bi-pencil-square"></i>
-                                            <span>Edit</span>
-                                        </a>
-                                    </li>
+                                    @if($permissions['edit_project'])
+                                        <li>
+                                            <a class="dropdown-item"
+                                            href="{{ route('projects.edit', $period->project_id) }}">
+                                                <i class="bi bi-pencil"></i>
+                                                <span>{{ __('Edit') }}</span>
+                                            </a>
+                                        </li>
+                                    @endif
+
+                                    {{-- ACTIVITY LOG --}}
+                                    @if($permissions['view_activity_log'])
+                                        <li>
+                                            <a class="dropdown-item"
+                                            href="{{ route('projects.activity-log', $period->project_id) }}">
+                                                <i class="bi bi-clock-history"></i>
+                                                <span>{{ __('Activity Log') }}</span>
+                                            </a>
+                                        </li>
+                                    @endif
 
                                     {{-- DELETE --}}
-                                    <li>
-                                        <form action="{{ route('projects.destroy', $period->project_id) }}"
-                                              method="POST"
-                                              onsubmit="return confirm('Apakah kamu yakin ingin menghapus project ini? Seluruh data terkait project mungkin ikut terhapus.')">
-                                            @csrf
-                                            @method('DELETE')
-
-                                            <button type="submit"
-                                                    class="dropdown-item delete-item">
+                                    @if($permissions['delete_project'])
+                                        <li>
+                                            <a class="dropdown-item text-danger" href="#">
                                                 <i class="bi bi-trash"></i>
-                                                <span>Delete</span>
-                                            </button>
-                                        </form>
-                                    </li>
+                                                <span>{{ __('Delete') }}</span>
+                                            </a>
+                                        </li>
+                                    @endif
 
                                 </ul>
+
                             </div>
+
                         </td>
+
                     </tr>
 
                 @empty
+
                     <tr>
-                        <td colspan="16" class="text-center py-5">
-                            <i class="bi bi-inbox fs-3 text-muted"></i>
-                            <p class="text-muted mt-2 mb-0">
-                                Data monitoring tidak ditemukan.
+                        <td colspan="16" class="empty-state">
+                            <i class="bi bi-inbox fs-3"></i>
+                            <p class="mt-2 mb-0">
+                                {{ __('No monitoring records found.') }}
                             </p>
                         </td>
                     </tr>
@@ -578,76 +1568,102 @@
         </table>
     </div>
 
-    {{-- STATUS LEGEND: TERPISAH DARI PAGINATION --}}
     <div class="monitoring-legend">
-        <span class="legend-title">Keterangan:</span>
+        <span class="legend-title">{{ __('Legend:') }}</span>
 
         <span class="legend-item">
             <span class="legend-dot dot-verified"></span>
-            Verified
+            {{ __('Verified') }}
         </span>
 
         <span class="legend-item">
             <span class="legend-dot dot-pending"></span>
-            Pending
+            {{ __('Pending') }}
         </span>
 
         <span class="legend-item">
             <span class="legend-dot dot-rejected"></span>
-            Rejected
+            {{ __('Rejected') }}
         </span>
 
         <span class="legend-item">
             <span class="legend-dot dot-empty"></span>
-            Not Uploaded
+            {{ __('Not Uploaded') }}
         </span>
+
     </div>
+
 
     {{-- PAGINATION --}}
     <div class="monitoring-pagination">
 
-        <div class="pagination-info">
-            Menampilkan
+        <!-- <div class="pagination-info">
+
+            Showing
+
             <strong>{{ $periods->firstItem() ?? 0 }}</strong>
-            –
+
+            to
+
             <strong>{{ $periods->lastItem() ?? 0 }}</strong>
-            dari
+
+            of
+
             <strong>{{ $periods->total() }}</strong>
-            data
-        </div>
+
+            results
+
+        </div> -->
 
         <div class="pagination-controls">
-            <label for="perPageSelect">Baris:</label>
+
+            <label for="perPageSelect">
+                {{ __('Per page') }}
+            </label>
 
             <select id="perPageSelect" class="per-page-select">
-                @foreach ([15, 25, 50, 100] as $size)
+
+                @foreach ([10, 15, 25, 50, 100] as $size)
+
                     <option value="{{ $size }}"
                         {{ request('per_page', 15) == $size ? 'selected' : '' }}>
+
                         {{ $size }}
+
                     </option>
+
                 @endforeach
+
             </select>
 
             {{ $periods->appends(request()->query())->links('pagination::bootstrap-5') }}
+
         </div>
+
     </div>
 
 </div>
 
 
-
-{{-- ==========================================
+{{-- =========================================
      JAVASCRIPT
-========================================== --}}
+========================================= --}}
 
 @push('scripts')
-
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
     const table = document.getElementById('monitoringTable');
-    const freezeSelect = document.getElementById('freezeSelect');
+    const wrapper = document.getElementById('monitoringTableWrapper');
+
+    const freezeMinus = document.getElementById('freezeMinus');
+    const freezePlus = document.getElementById('freezePlus');
+    const freezeCount = document.getElementById('freezeCount');
+
+    const freezeActions = document.getElementById('freezeActions');
+    const stickyHeader = document.getElementById('stickyHeader');
+    const scrollBox = document.getElementById('scrollBox');
 
     const searchInput = document.getElementById('monitoringSearch');
     const searchForm = document.getElementById('monitoringSearchForm');
@@ -655,90 +1671,160 @@ document.addEventListener('DOMContentLoaded', function () {
     const perPageSelect = document.getElementById('perPageSelect');
     const searchPerPage = document.getElementById('searchPerPage');
 
+    if (!table || !wrapper) return;
 
-    // ==========================================
-    // 1. FREEZE COLUMN DINAMIS
-    // ==========================================
 
-    function applyFreezeColumns(freezeCount) {
+    // ======================================
+    // 1. FREEZE COLUMNS
+    // ======================================
 
-        if (!table || !freezeSelect) return;
+    let frozenColumns = 3;
 
-        const headerRow = table.querySelector('thead tr');
-
-        if (!headerRow) return;
+    function applyFreezeColumns() {
 
         const rows = table.querySelectorAll('tr');
-        const headerCells = headerRow.querySelectorAll('th');
+        const headerCells = table.querySelectorAll('thead th');
 
-        // Reset sticky column sebelumnya
         table.querySelectorAll('.sticky-col, .sticky-col-last')
             .forEach(cell => {
-                cell.classList.remove('sticky-col', 'sticky-col-last');
+
+                cell.classList.remove(
+                    'sticky-col',
+                    'sticky-col-last'
+                );
+
                 cell.style.left = '';
             });
 
-        freezeCount = Number(freezeCount) || 0;
+        let left = 0;
 
-        if (freezeCount <= 0) return;
+        for (let i = 0; i < frozenColumns; i++) {
 
-        let leftOffsets = [];
-        let currentLeft = 0;
+            const header = headerCells[i];
 
-        // Hitung lebar kolom berdasarkan header
-        for (let i = 0; i < freezeCount; i++) {
+            if (!header) break;
 
-            if (!headerCells[i]) break;
+            const width = header.getBoundingClientRect().width;
 
-            leftOffsets.push(currentLeft);
+            rows.forEach(row => {
 
-            currentLeft += headerCells[i].getBoundingClientRect().width;
+                const cell = row.children[i];
+
+                if (!cell) return;
+
+                cell.classList.add('sticky-col');
+
+                cell.style.left = left + 'px';
+
+                if (i === frozenColumns - 1) {
+                    cell.classList.add('sticky-col-last');
+                }
+
+            });
+
+            left += width;
+
         }
 
-        // Terapkan sticky pada seluruh baris
-        rows.forEach(row => {
+        if (freezeCount) {
+            freezeCount.textContent = frozenColumns + ' cols';
+        }
 
-            const cells = row.querySelectorAll('th, td');
-
-            // Lewati baris kosong atau empty state
-            if (cells.length <= 1) return;
-
-            for (let i = 0; i < leftOffsets.length; i++) {
-
-                if (!cells[i]) continue;
-
-                cells[i].classList.add('sticky-col');
-                cells[i].style.left = leftOffsets[i] + 'px';
-
-                // Kolom terakhir yang di-freeze
-                if (i === leftOffsets.length - 1) {
-                    cells[i].classList.add('sticky-col-last');
-                }
-            }
-        });
     }
 
 
-    // Jalankan freeze saat halaman pertama dibuka
-    if (table && freezeSelect) {
+    freezeMinus?.addEventListener('click', function () {
 
-        applyFreezeColumns(freezeSelect.value);
+        frozenColumns = Math.max(0, frozenColumns - 1);
 
-        // Saat pilihan freeze berubah
-        freezeSelect.addEventListener('change', function () {
-            applyFreezeColumns(this.value);
+        applyFreezeColumns();
+
+    });
+
+
+    freezePlus?.addEventListener('click', function () {
+
+        frozenColumns = Math.min(6, frozenColumns + 1);
+
+        applyFreezeColumns();
+
+    });
+
+
+    // ======================================
+    // 2. FREEZE ACTION COLUMN
+    // ======================================
+
+    function applyFreezeAction() {
+
+        const actionCells = table.querySelectorAll(
+            'thead th:last-child, tbody td:last-child'
+        );
+
+        actionCells.forEach(cell => {
+
+            cell.classList.toggle(
+                'sticky-action',
+                freezeActions.checked
+            );
+
         });
 
-        // Hitung ulang saat ukuran layar berubah
-        window.addEventListener('resize', function () {
-            applyFreezeColumns(freezeSelect.value);
-        });
     }
 
 
-    // ==========================================
-    // 2. GLOBAL AUTO SEARCH
-    // ==========================================
+    freezeActions?.addEventListener('change', applyFreezeAction);
+
+
+    // ======================================
+    // 3. STICKY HEADER
+    // ======================================
+
+    function applyStickyHeader() {
+
+        const headers = table.querySelectorAll('thead th');
+
+        headers.forEach(th => {
+
+            th.style.position = stickyHeader.checked
+                ? 'sticky'
+                : 'static';
+
+            th.style.top = stickyHeader.checked
+                ? '0'
+                : '';
+
+        });
+
+        applyFreezeColumns();
+        applyFreezeAction();
+
+    }
+
+
+    stickyHeader?.addEventListener('change', applyStickyHeader);
+
+
+    // ======================================
+    // 4. SCROLL BOX
+    // ======================================
+
+    scrollBox?.addEventListener('change', function () {
+
+        wrapper.style.maxHeight = this.checked
+            ? '75vh'
+            : 'none';
+
+        wrapper.style.overflow = this.checked
+            ? 'auto'
+            : 'visible';
+
+    });
+
+
+    // ======================================
+    // 5. GLOBAL AUTO SEARCH
+    // ======================================
 
     let searchTimeout;
 
@@ -748,13 +1834,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
             clearTimeout(searchTimeout);
 
-            // Submit otomatis setelah berhenti mengetik
             searchTimeout = setTimeout(function () {
+
                 searchForm.submit();
+
             }, 400);
+
         });
 
-        // Enter untuk langsung mencari
+
         searchInput.addEventListener('keydown', function (event) {
 
             if (event.key === 'Enter') {
@@ -764,24 +1852,169 @@ document.addEventListener('DOMContentLoaded', function () {
                 clearTimeout(searchTimeout);
 
                 searchForm.submit();
+
             }
+
         });
+
     }
 
 
-    // ==========================================
-    // 3. AUTO CHANGE PER PAGE
-    // ==========================================
+    // ======================================
+    // 6. AUTO CHANGE PER PAGE
+    // ======================================
 
-    if (perPageSelect && searchForm && searchPerPage) {
+    perPageSelect?.addEventListener('change', function () {
 
-        perPageSelect.addEventListener('change', function () {
+        if (!searchForm || !searchPerPage) return;
 
-            searchPerPage.value = this.value;
+        searchPerPage.value = this.value;
 
-            searchForm.submit();
+        searchForm.submit();
+
+    });
+
+
+    // ======================================
+    // 7. TABLE COLUMN SORTING
+    // ======================================
+
+    const sortButtons = document.querySelectorAll('.sort-button');
+
+    let currentSortColumn = -1;
+    let currentSortDirection = 'asc';
+
+    sortButtons.forEach((button, columnIndex) => {
+
+        button.addEventListener('click', function () {
+
+            const sortType = this.dataset.sort;
+
+            // Toggle ascending / descending
+            if (currentSortColumn === columnIndex) {
+                currentSortDirection =
+                    currentSortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSortColumn = columnIndex;
+                currentSortDirection = 'asc';
+            }
+
+            const tbody = table.querySelector('tbody');
+
+            const rows = Array.from(
+                tbody.querySelectorAll('tr')
+            ).filter(row => row.children.length > 1);
+
+            // Sorting data
+            rows.sort((rowA, rowB) => {
+
+                const cellA = rowA.children[columnIndex];
+                const cellB = rowB.children[columnIndex];
+
+                let valueA = cellA.dataset.sortValue ??
+                    cellA.textContent.trim();
+
+                let valueB = cellB.dataset.sortValue ??
+                    cellB.textContent.trim();
+
+                // Empty values placed at the bottom
+                const emptyA = valueA === '' || valueA === '-';
+                const emptyB = valueB === '' || valueB === '-';
+
+                if (emptyA && !emptyB) return 1;
+                if (!emptyA && emptyB) return -1;
+                if (emptyA && emptyB) return 0;
+
+                let comparison = 0;
+
+                if (sortType === 'number') {
+
+                    const numberA = parseFloat(
+                        String(valueA).replace('%', '')
+                    );
+
+                    const numberB = parseFloat(
+                        String(valueB).replace('%', '')
+                    );
+
+                    comparison = numberA - numberB;
+
+                } else if (sortType === 'date') {
+
+                    comparison = String(valueA).localeCompare(
+                        String(valueB)
+                    );
+
+                } else {
+
+                    comparison = String(valueA).localeCompare(
+                        String(valueB),
+                        'id',
+                        {
+                            numeric: true,
+                            sensitivity: 'base'
+                        }
+                    );
+
+                }
+
+                return currentSortDirection === 'asc'
+                    ? comparison
+                    : -comparison;
+
+            });
+
+            // Update row order
+            rows.forEach(row => tbody.appendChild(row));
+
+            // Update sorting icons
+            sortButtons.forEach((item, index) => {
+
+                const icon = item.querySelector('.sort-icon');
+
+                item.classList.remove('active');
+
+                if (index === currentSortColumn) {
+
+                    item.classList.add('active');
+
+                    icon.className = currentSortDirection === 'asc'
+                        ? 'bi bi-arrow-up sort-icon'
+                        : 'bi bi-arrow-down sort-icon';
+
+                } else {
+
+                    icon.className = 'bi bi-arrow-down-up sort-icon';
+
+                }
+
+            });
+
+            // Reapply freeze columns after sorting
+            applyFreezeColumns();
+
+            if (freezeActions) {
+                applyFreezeAction();
+            }
+
         });
-    }
+
+    });
+
+
+    // ======================================
+    // INITIALIZE
+    // ======================================
+
+    applyFreezeColumns();
+    applyFreezeAction();
+    applyStickyHeader();
+
+    window.addEventListener('resize', function () {
+
+        applyFreezeColumns();
+
+    });
 
 });
 </script>

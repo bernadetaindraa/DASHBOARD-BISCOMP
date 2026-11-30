@@ -1,28 +1,61 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\ProjectController;
-use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Dashboard\DashboardController;
+use App\Http\Controllers\UI\DocumentVerificationController;
+use App\Http\Controllers\UI\ProjectController;
+
+Route::redirect('/', '/dashboard');
+
+Route::get('/locale/{locale}', function (string $locale) {
+    if ($locale === 'auto') {
+        session()->forget('app_locale');
+    } elseif (in_array($locale, ['id', 'en'], true)) {
+        session()->put('app_locale', $locale);
+    }
+
+    return redirect()->back();
+})->name('locale.switch');
 
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
-    
-    Route::get('/auth/microsoft', [AuthController::class, 'redirectToMicrosoft'])->name('microsoft.login');
-    Route::get('/auth/microsoft/callback', [AuthController::class, 'handleMicrosoftCallback']);
+    Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [LoginController::class, 'login'])->name('login.process');
+    Route::get('/auth/microsoft', [LoginController::class, 'redirectToMicrosoft'])->name('microsoft.login');
+    Route::get('/auth/microsoft/callback', [LoginController::class, 'handleMicrosoftCallback'])->name('microsoft.callback');
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'dashboard'])->name('dashboard');
+    Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
-    Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
-    Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
-    Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
-    Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
-    Route::post('/projects/{project}/periods', [ProjectController::class, 'storePeriod'])->name('projects.periods.store');
+    // Khusus ADMIN & UI: manajemen proyek, periode, lead time, activity log, dan verifikasi dokumen
+    Route::middleware('role:ADMIN,UI')->group(function () {
+        Route::get('/verifications', [DocumentVerificationController::class, 'index'])->name('verifications.index');
+        Route::get('/activity-logs', [ProjectController::class, 'allActivityLogs'])->name('activity-logs.index');
+        Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
+        Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
+        Route::get('/projects/{project}/edit', [ProjectController::class, 'edit'])->name('projects.edit');
+        Route::put('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+        Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+        Route::post('/projects/{project}/periods', [ProjectController::class, 'storePeriod'])->name('projects.periods.store');
+        Route::get('/projects/{project}/activity-log', [ProjectController::class, 'activityLog'])->name('projects.activity-log');
+        Route::post('/projects/{project}/documents/{document}/verify', [ProjectController::class, 'verifyDocument'])->name('projects.documents.verify');
+        Route::put('/projects/leadtime/{period}', [ProjectController::class, 'updateLeadtime'])->name('projects.leadtime.update');
+    });
 
-    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    // UB (AMS), US, UO hanya bisa upload dokumen sesuai unitnya (serta ADMIN & UI)
+    Route::middleware('role:ADMIN,UI,AMS,UB,US,UO')->group(function () {
+        Route::post('/projects/{project}/documents/{document}/upload', [ProjectController::class, 'uploadDocument'])->name('projects.documents.upload');
+    });
+
+    // Akses lihat dashboard, proyek, lead time, dan preview/download dokumen
+    Route::middleware('role:ADMIN,UI,AMS,UB,Auditor,Risk,US,UO')->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'dashboard'])->name('dashboard');
+        Route::get('/global-search', [DashboardController::class, 'globalSearch'])->name('global-search');
+        Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+        Route::get('/projects/leadtime', [ProjectController::class, 'leadtime'])->name('projects.leadtime');
+        Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+        Route::get('/projects/{project}/evidences/{evidence}/preview', [ProjectController::class, 'previewEvidence'])->name('projects.evidences.preview');
+        Route::get('/projects/{project}/evidences/{evidence}/download', [ProjectController::class, 'downloadEvidence'])->name('projects.evidences.download');
+    });
 });
-
-Route::redirect('/', '/dashboard');

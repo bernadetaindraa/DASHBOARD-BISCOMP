@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Business Compliance Dashboard')</title>
+    <title>@yield('title', __('Business Compliance Dashboard'))</title>
 
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -56,46 +56,112 @@
             width: auto;
         }
 
-        /* Menu Navigasi & Hover Lembut */
+        /* Menu Navigasi Sederhana & Bersih (Tanpa Blok Biru) */
         .top-navbar .nav-link {
             color: var(--text-muted);
-            font-weight: 600;
-            font-size: 0.875rem; /* 14pt */
-            padding: 0.5rem 0.85rem;
+            font-weight: 500;
+            font-size: 0.875rem;
+            padding: 0.45rem 0.75rem;
             border-radius: 8px;
-            transition: all 0.2s ease;
+            transition: color 0.15s ease, background-color 0.15s ease;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
+            position: relative;
         }
 
-        .top-navbar .nav-link:hover {
-            color: var(--brand-blue);
-            background: #F1F5F9;
+        .top-navbar .nav-link:hover,
+        .top-navbar .nav-link:focus {
+            color: var(--brand-navy);
+            background: rgba(15, 23, 42, 0.04);
         }
 
         .top-navbar .nav-link.active {
-            color: #ffffff !important;
-            background: var(--brand-blue);
-            box-shadow: 0 4px 12px rgba(0, 82, 180, 0.2);
+            color: var(--brand-blue) !important;
+            background: transparent;
+            font-weight: 700;
         }
 
-        /* Search Bar Sederhana */
+        @media (min-width: 992px) {
+            .top-navbar .nav-link.active::after {
+                content: "";
+                position: absolute;
+                left: 0.75rem;
+                right: 0.75rem;
+                bottom: -0.35rem;
+                height: 2px;
+                border-radius: 999px;
+                background: var(--brand-blue);
+            }
+        }
+
+        @media (max-width: 991.98px) {
+            .top-navbar .nav-link.active {
+                background: rgba(0, 82, 180, 0.06);
+                border-left: 3px solid var(--brand-blue);
+            }
+        }
+
+        /* Submenu Dropdown Project */
+        .top-navbar .navbar-submenu {
+            min-width: 225px;
+            padding: 6px;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+            margin-top: 8px;
+        }
+
+        .top-navbar .navbar-submenu .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 10px;
+            border-radius: 7px;
+            font-size: 0.825rem;
+            font-weight: 500;
+            color: var(--text-main);
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .top-navbar .navbar-submenu .dropdown-item:hover {
+            background: #F8FAFC;
+            color: var(--brand-navy);
+        }
+
+        .top-navbar .navbar-submenu .dropdown-item.active {
+            background: rgba(0, 82, 180, 0.06);
+            color: var(--brand-blue);
+            font-weight: 700;
+        }
+
+        /* Global Search Bar + Live Dropdown */
+        .navbar-search-wrapper {
+            position: relative;
+        }
+
         .navbar-search {
             background: #F8FAFC;
             border: 1px solid #E2E8F0;
             border-radius: 8px;
-            padding: 5px 12px;
+            padding: 5px 10px;
             display: flex;
             align-items: center;
-            width: 200px;
+            width: 240px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+
+        .navbar-search:focus-within {
+            background: #ffffff;
+            border-color: var(--brand-blue);
+            box-shadow: 0 0 0 3px rgba(0, 82, 180, 0.1);
         }
 
         .navbar-search input {
             background: transparent;
             border: none;
             outline: none;
-            font-size: 0.85rem;
+            font-size: 0.825rem;
             width: 100%;
             color: var(--text-main);
             padding-left: 6px;
@@ -108,6 +174,102 @@
             padding: 2px 5px;
             border-radius: 4px;
             font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .navbar-search-results {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            width: 360px;
+            max-width: 90vw;
+            max-height: 360px;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+            z-index: 1060;
+            padding: 6px;
+        }
+
+        .search-result-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: background-color 0.12s ease;
+        }
+
+        .search-result-item:hover {
+            background: #F1F5F9;
+            color: var(--brand-navy);
+        }
+
+        /* Notifikasi Dropdown */
+        .notif-badge-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #EF4444;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #ffffff;
+        }
+
+        .notif-dropdown {
+            width: 350px;
+            max-width: 92vw;
+            border: 1px solid #E2E8F0 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12) !important;
+            overflow: hidden;
+        }
+
+        .notif-list {
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .notif-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 14px;
+            border-bottom: 1px solid #F1F5F9;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: background-color 0.12s ease;
+        }
+
+        .notif-item:last-child {
+            border-bottom: none;
+        }
+
+        .notif-item:hover {
+            background: #F8FAFC;
+        }
+
+        .notif-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
         }
 
         /* Tombol Ikon & Profil */
@@ -336,6 +498,93 @@
             border-radius: 12px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.03);
         }
+
+        /* Global Button Standard: matching index search bar (height 32px, 12px font, 6px radius) */
+        .btn,
+        .btn-sm {
+            height: 32px;
+            max-height: 32px;
+            padding: 0 12px;
+            font-size: 12px !important;
+            font-weight: 600;
+            line-height: 1.5;
+            border-radius: 6px !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+
+        .btn i,
+        .btn-sm i {
+            font-size: 12px;
+            line-height: 1;
+        }
+
+        .btn-primary {
+            background-color: var(--brand-blue) !important;
+            border-color: var(--brand-blue) !important;
+            color: #ffffff !important;
+        }
+
+        .btn-primary:hover,
+        .btn-primary:focus {
+            background-color: #004191 !important;
+            border-color: #004191 !important;
+            color: #ffffff !important;
+        }
+
+        .btn-secondary,
+        .btn-light {
+            background-color: #F8FAFC !important;
+            border: 1px solid #CBD5E1 !important;
+            color: #334155 !important;
+        }
+
+        .btn-secondary:hover,
+        .btn-light:hover {
+            background-color: #F1F5F9 !important;
+            border-color: #94A3B8 !important;
+            color: var(--brand-navy) !important;
+        }
+
+        .btn-danger {
+            background-color: #DC2626 !important;
+            border-color: #DC2626 !important;
+            color: #ffffff !important;
+        }
+
+        .btn-danger:hover {
+            background-color: #B91C1C !important;
+            border-color: #B91C1C !important;
+            color: #ffffff !important;
+        }
+
+        .btn-outline-danger {
+            border: 1px solid #FCA5A5 !important;
+            color: #DC2626 !important;
+            background-color: #ffffff !important;
+        }
+
+        .btn-outline-danger:hover {
+            background-color: #DC2626 !important;
+            border-color: #DC2626 !important;
+            color: #ffffff !important;
+        }
+
+        .btn-success {
+            background-color: var(--brand-teal) !important;
+            border-color: var(--brand-teal) !important;
+            color: #ffffff !important;
+        }
+
+        .btn-success:hover {
+            background-color: #0D9488 !important;
+            border-color: #0D9488 !important;
+            color: #ffffff !important;
+        }
     </style>
 </head>
 <body>
@@ -348,7 +597,7 @@
         <div class="container-fluid px-4 px-lg-5">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
                 <div>
-                    <h4 class="fw-bold mb-1" style="color: var(--brand-navy);">@yield('heading', 'Dashboard Overview')</h4>
+                    <h4 class="fw-bold mb-1" style="color: var(--brand-navy);">@yield('heading', __('Dashboard Overview'))</h4>
                 </div>
                 <div>
                     @yield('header-actions')
@@ -370,7 +619,7 @@
             <div class="alert alert-danger mb-4" role="alert">
                 <div class="d-flex align-items-center fw-bold mb-1">
                     <i class="bi bi-exclamation-triangle-fill fs-5 me-2"></i>
-                    <span>Periksa kembali data yang diinput:</span>
+                    <span>{{ __('Please check the following errors:') }}</span>
                 </div>
                 <ul class="mb-0 ps-4">
                     @foreach($errors->all() as $error)
@@ -400,6 +649,115 @@
             if (sidebarToggle) sidebarToggle.addEventListener('click', toggleSidebar);
             if (sidebarClose) sidebarClose.addEventListener('click', toggleSidebar);
             if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', toggleSidebar);
+
+            // Global Search (Ctrl+K)
+            const globalSearchInput = document.getElementById('globalSearchInput');
+            const globalSearchResults = document.getElementById('globalSearchResults');
+            const globalSearchUrl = @json(route('global-search'));
+            const dashboardUrl = @json(route('dashboard'));
+            let searchTimer = null;
+
+            function escapeSearchHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str == null ? '' : String(str);
+                return div.innerHTML;
+            }
+
+            function hideSearchResults() {
+                if (globalSearchResults) {
+                    globalSearchResults.classList.add('d-none');
+                }
+            }
+
+            async function performGlobalSearch(keyword) {
+                if (!globalSearchResults) return;
+                const q = keyword.trim();
+                if (q.length === 0) {
+                    hideSearchResults();
+                    return;
+                }
+
+                try {
+                    const res = await fetch(globalSearchUrl + '?q=' + encodeURIComponent(q), {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const items = data.items || [];
+
+                    if (items.length === 0) {
+                        globalSearchResults.innerHTML =
+                            '<div class="text-center py-3 px-2 text-muted small">' +
+                                '<i class="bi bi-search me-1"></i>' + @json(__('No results found for')) + ' "' + escapeSearchHtml(q) + '"' +
+                            '</div>';
+                    } else {
+                        globalSearchResults.innerHTML = items.map(function (item) {
+                            return '<a href="' + escapeSearchHtml(item.url) + '" class="search-result-item">' +
+                                '<div class="mt-1 text-primary"><i class="bi ' + escapeSearchHtml(item.icon || 'bi-search') + '"></i></div>' +
+                                '<div class="flex-grow-1 min-w-0">' +
+                                    '<div class="fw-semibold text-truncate" style="font-size: 12.5px;">' + escapeSearchHtml(item.title) + '</div>' +
+                                    '<div class="text-muted text-truncate" style="font-size: 11px;">' + escapeSearchHtml(item.subtitle || '') + '</div>' +
+                                '</div>' +
+                                '<span class="badge text-bg-light border text-secondary flex-shrink-0" style="font-size: 10px;">' + escapeSearchHtml(item.badge || '') + '</span>' +
+                            '</a>';
+                        }).join('') +
+                        '<div class="border-top mt-1 pt-1 px-2 pb-1 text-end">' +
+                            '<a href="' + dashboardUrl + '?search=' + encodeURIComponent(q) + '" class="small fw-semibold text-decoration-none" style="color: var(--brand-blue); font-size: 11px;">' +
+                                @json(__('Search')) + ' "' + escapeSearchHtml(q) + '" ' + @json(__('in Dashboard')) + ' <i class="bi bi-arrow-right"></i>' +
+                            '</a>' +
+                        '</div>';
+                    }
+
+                    globalSearchResults.classList.remove('d-none');
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+
+            if (globalSearchInput) {
+                globalSearchInput.addEventListener('input', function () {
+                    clearTimeout(searchTimer);
+                    const val = this.value;
+                    searchTimer = setTimeout(function () {
+                        performGlobalSearch(val);
+                    }, 220);
+                });
+
+                globalSearchInput.addEventListener('focus', function () {
+                    if (this.value.trim().length > 0) {
+                        performGlobalSearch(this.value);
+                    }
+                });
+
+                globalSearchInput.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') {
+                        hideSearchResults();
+                        this.blur();
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const firstLink = globalSearchResults?.querySelector('.search-result-item');
+                        if (firstLink) {
+                            window.location.href = firstLink.getAttribute('href');
+                        } else if (this.value.trim().length > 0) {
+                            window.location.href = dashboardUrl + '?search=' + encodeURIComponent(this.value.trim());
+                        }
+                    }
+                });
+
+                document.addEventListener('keydown', function (e) {
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                        e.preventDefault();
+                        globalSearchInput.focus();
+                        globalSearchInput.select();
+                    }
+                });
+
+                document.addEventListener('click', function (e) {
+                    if (!e.target.closest('.navbar-search-wrapper')) {
+                        hideSearchResults();
+                    }
+                });
+            }
         });
     </script>
     @stack('scripts')

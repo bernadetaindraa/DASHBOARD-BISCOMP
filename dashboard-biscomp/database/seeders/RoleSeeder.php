@@ -16,6 +16,7 @@ class RoleSeeder extends Seeder
             ['code' => 'AMS', 'name' => 'Account Management & Sales'],
             ['code' => 'US', 'name' => 'Corporate Secretary & Legal'],
             ['code' => 'UO', 'name' => 'Operation'],
+            ['code' => 'UI', 'name' => 'Internal Audit (UI)'],
         ];
 
         foreach ($roles as $role) {

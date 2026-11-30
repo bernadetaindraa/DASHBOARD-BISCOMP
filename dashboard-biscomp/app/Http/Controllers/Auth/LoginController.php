@@ -1,45 +1,70 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
-class AuthController extends Controller
+class LoginController extends Controller
 {
     /**
-     * Menampilkan halaman form login.
+     * Menampilkan halaman login.
      */
     public function showLoginForm()
     {
-        return view('auth.login'); // Pastikan file login Anda berada di resources/views/auth/login.blade.php
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
+        }
+
+        return view('auth.login');
     }
 
     /**
-     * Memproses autentikasi login email & password.
+     * Memproses login menggunakan email dan password.
      */
     public function login(Request $request)
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['required'],
+            'password' => ['required', 'string'],
         ], [
-            'email.required' => 'Alamat email wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'password.required' => 'Password wajib diisi.',
         ]);
 
-        $remember = $request->boolean('remember');
+        // Membatasi percobaan login untuk keamanan.
+        $throttleKey = Str::lower($credentials['email'])
+            . '|' . $request->ip();
 
-        if (Auth::attempt($credentials, $remember)) {
-            $request->session()->regenerate();
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
 
-            return redirect()->intended(route('dashboard'));
+            return back()->withErrors([
+                'email' => "Terlalu banyak percobaan login. Silakan coba kembali dalam {$seconds} detik.",
+            ])->onlyInput('email');
         }
 
-        return back()->withErrors([
-            'email' => 'Email atau password yang Anda masukkan salah.',
-        ])->onlyInput('email');
+        // Memeriksa email dan password.
+        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
+            RateLimiter::hit($throttleKey, 60);
+
+            return back()->withErrors([
+                'email' => 'Email atau password yang Anda masukkan salah.',
+            ])->onlyInput('email');
+        }
+
+        // Menghapus penghitung percobaan login.
+        RateLimiter::clear($throttleKey);
+
+        // Memperbarui session setelah login berhasil.
+        $request->session()->regenerate();
+
+        // Dashboard akan mengarahkan user sesuai role.
+        return redirect()->intended(route('dashboard'));
     }
 
     /**
@@ -78,7 +103,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Memproses logout pengguna dan menghapus sesi.
+     * Logout pengguna.
      */
     public function logout(Request $request)
     {
@@ -87,6 +112,7 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()->route('login')
+            ->with('success', 'Anda berhasil logout.');
     }
 }

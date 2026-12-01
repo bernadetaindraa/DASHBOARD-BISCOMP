@@ -112,10 +112,51 @@
                 $notifItems = $navbarNotifications ?? collect();
                 $notifCount = (int) ($navbarNotificationCount ?? 0);
                 $roleLabel = $navbarRoleCode ?? (auth()->user()?->role?->code ?? 'User');
+                $sessionLocale = session('app_locale');
+                $activeLocale = app()->getLocale();
             @endphp
+
+            {{-- LANGUAGE SWITCHER (DI NAVBAR, TANPA BACKGROUND) --}}
             <div class="dropdown">
                 <button type="button"
-                        class="nav-icon-btn border"
+                        class="nav-lang-btn"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                        title="{{ __('Language') }} ({{ strtoupper($activeLocale) }})">
+                    <i class="bi bi-translate"></i>
+                    <span>{{ strtoupper($activeLocale) }}</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3 mt-2" style="min-width: 185px;">
+                    <li>
+                        <h6 class="dropdown-header py-1" style="font-size: 11px;">
+                            <i class="bi bi-translate me-1"></i> {{ __('Language') }}
+                        </h6>
+                    </li>
+                    <li>
+                        <a class="dropdown-item py-1 d-flex justify-content-between align-items-center" style="font-size: 12.5px;" href="{{ route('locale.switch', 'auto') }}">
+                            <span>{{ __('Auto (Device)') }}</span>
+                            @if(empty($sessionLocale))<i class="bi bi-check2 text-primary"></i>@endif
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item py-1 d-flex justify-content-between align-items-center" style="font-size: 12.5px;" href="{{ route('locale.switch', 'id') }}">
+                            <span>Bahasa Indonesia</span>
+                            @if($sessionLocale === 'id')<i class="bi bi-check2 text-primary"></i>@endif
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item py-1 d-flex justify-content-between align-items-center" style="font-size: 12.5px;" href="{{ route('locale.switch', 'en') }}">
+                            <span>English</span>
+                            @if($sessionLocale === 'en')<i class="bi bi-check2 text-primary"></i>@endif
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            {{-- NOTIFICATION (TANPA BACKGROUND) --}}
+            <div class="dropdown">
+                <button type="button"
+                        class="nav-icon-btn"
                         data-bs-toggle="dropdown"
                         aria-expanded="false"
                         title="{{ __('Notifications') }} ({{ $roleLabel }})">
@@ -185,17 +226,13 @@
                 </div>
             </div>
 
-            @php
-                $sessionLocale = session('app_locale');
-                $activeLocale = app()->getLocale();
-            @endphp
             <div class="dropdown">
                 <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle hide-arrow" data-bs-toggle="dropdown" aria-expanded="false">
                     <div class="avatar-initials">
                         {{ auth()->check() ? strtoupper(substr(auth()->user()->name ?? 'GD', 0, 2)) : 'GD' }}
                     </div>
                 </a>
-                <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3 mt-2" style="min-width: 210px;">
+                <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3 mt-2" style="min-width: 200px;">
                     <li>
                         <h6 class="dropdown-header">
                             {{ auth()->user()->name ?? 'Garuda Daya Pratama' }}
@@ -208,30 +245,6 @@
                     </li>
                     <li>
                         <a class="dropdown-item py-2" href="#"><i class="bi bi-person-circle me-2"></i> {{ __('My Profile') }}</a>
-                    </li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li>
-                        <h6 class="dropdown-header py-1" style="font-size: 11px;">
-                            <i class="bi bi-translate me-1"></i> {{ __('Language') }} ({{ strtoupper($activeLocale) }})
-                        </h6>
-                    </li>
-                    <li>
-                        <a class="dropdown-item py-1 d-flex justify-content-between align-items-center" style="font-size: 12.5px;" href="{{ route('locale.switch', 'auto') }}">
-                            <span>{{ __('Auto (Device)') }}</span>
-                            @if(empty($sessionLocale))<i class="bi bi-check2 text-primary"></i>@endif
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item py-1 d-flex justify-content-between align-items-center" style="font-size: 12.5px;" href="{{ route('locale.switch', 'id') }}">
-                            <span>Bahasa Indonesia</span>
-                            @if($sessionLocale === 'id')<i class="bi bi-check2 text-primary"></i>@endif
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item py-1 d-flex justify-content-between align-items-center" style="font-size: 12.5px;" href="{{ route('locale.switch', 'en') }}">
-                            <span>English</span>
-                            @if($sessionLocale === 'en')<i class="bi bi-check2 text-primary"></i>@endif
-                        </a>
                     </li>
                     <li><hr class="dropdown-divider"></li>
                     <li>

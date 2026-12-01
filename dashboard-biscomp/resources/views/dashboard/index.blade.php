@@ -1,6 +1,13 @@
 @extends('layouts.app')
 
 @section('title', __('Dashboard') . ' BComp - Garuda Daya Pratama Sejahtera')
+
+@section('breadcrumb')
+    <a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a>
+    <i class="bi bi-chevron-right crumb-sep"></i>
+    <span class="crumb-current" id="dashboardBreadcrumbCurrent">{{ __('Incomplete Data') }}</span>
+@endsection
+
 @section('heading', __('Business Compliance Dashboard'))
 
 @section('content')
@@ -129,6 +136,21 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
+    // Update breadcrumb saat berpindah tab dashboard
+    const crumbCurrent = document.getElementById('dashboardBreadcrumbCurrent');
+    const tabLabels = {
+        'incomplete-tab': @json(__('Incomplete Data')),
+        'statistics-tab': @json(__('Statistics & Charts')),
+        'monitoring-tab': @json(__('Monitoring Checklist')),
+    };
+    document.querySelectorAll('#dashboardTab button[data-bs-toggle="tab"]').forEach(function (tabBtn) {
+        tabBtn.addEventListener('shown.bs.tab', function (e) {
+            if (crumbCurrent && tabLabels[e.target.id]) {
+                crumbCurrent.textContent = tabLabels[e.target.id];
+            }
+        });
+    });
 
     const documentData = @json($documentChart);
 

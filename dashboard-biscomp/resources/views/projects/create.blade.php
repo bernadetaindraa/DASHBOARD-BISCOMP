@@ -1,6 +1,15 @@
 @extends('layouts.app')
 
 @section('title', __('Add Project'))
+
+@section('breadcrumb')
+    <a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a>
+    <i class="bi bi-chevron-right crumb-sep"></i>
+    <a href="{{ route('projects.index') }}">{{ __('Projects') }}</a>
+    <i class="bi bi-chevron-right crumb-sep"></i>
+    <span class="crumb-current">{{ __('Create Project') }}</span>
+@endsection
+
 @section('heading', __('Create Project'))
 
 @section('header-actions')

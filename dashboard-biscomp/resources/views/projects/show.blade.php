@@ -1,6 +1,15 @@
 @extends('layouts.app')
 
 @section('title', __('Project Detail') . ' - ' . $project->project_code)
+
+@section('breadcrumb')
+    <a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a>
+    <i class="bi bi-chevron-right crumb-sep"></i>
+    <a href="{{ route('projects.index') }}">{{ __('Projects') }}</a>
+    <i class="bi bi-chevron-right crumb-sep"></i>
+    <span class="crumb-current">{{ $project->project_code }}</span>
+@endsection
+
 @section('heading', __('Project Detail'))
 
 @section('header-actions')
@@ -51,78 +60,75 @@
 
 <style>
     .ps-wrapper {
-        font-size: 12px;
-        line-height: 1.5;
+        max-width: 1040px;
+        margin: 0 auto;
+        font-size: 11.5px;
+        line-height: 1.45;
         color: #334155;
     }
 
-    /* Simple Summary Card with comfortable spacing */
+    /* Compact Summary Strip */
     .ps-summary-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-top: 3px solid var(--brand-blue);
         border-radius: 10px;
-        padding: 20px 24px;
-        margin-bottom: 22px;
+        padding: 14px 18px;
+        margin-bottom: 16px;
     }
 
     .ps-code-pill {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 700;
         background: #eff6ff;
         border: 1px solid #bfdbfe;
         color: var(--brand-blue);
-        padding: 3px 10px;
-        border-radius: 6px;
+        padding: 2px 8px;
+        border-radius: 5px;
     }
 
     .ps-group-pill {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 600;
         background: #f1f5f9;
         border: 1px solid #e2e8f0;
         color: #475569;
-        padding: 3px 10px;
+        padding: 2px 8px;
         border-radius: 999px;
     }
 
     .ps-project-title {
-        font-size: 16px;
+        font-size: 15px;
         font-weight: 700;
         color: var(--brand-navy);
-        margin: 10px 0 6px 0;
-        line-height: 1.35;
+        margin: 0;
+        line-height: 1.3;
     }
 
     .ps-meta-strip {
         display: flex;
         flex-wrap: wrap;
-        gap: 18px;
-        font-size: 12px;
+        align-items: center;
+        gap: 10px;
+        font-size: 11.5px;
         color: #64748b;
+        margin-top: 4px;
     }
 
-    .ps-compliance-panel {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 12px 16px;
-        min-width: 210px;
+    .ps-compliance-inline {
+        min-width: 145px;
     }
 
     .ps-progress {
-        height: 6px;
+        height: 5px;
         background: #e2e8f0;
         border-radius: 999px;
         overflow: hidden;
-        margin-top: 8px;
+        margin-top: 5px;
     }
 
     .ps-progress-bar {
@@ -137,24 +143,24 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 16px;
+        gap: 10px;
+        margin-bottom: 10px;
     }
 
     .ps-section-title {
-        font-size: 15px;
+        font-size: 13.5px;
         font-weight: 700;
         color: var(--brand-navy);
         margin: 0;
     }
 
-    /* Period Card (matching monitoring card) */
+    /* Compact Period Card */
     .ps-period-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 10px;
-        padding: 20px 24px;
-        margin-bottom: 22px;
+        padding: 14px 16px;
+        margin-bottom: 14px;
     }
 
     .ps-period-header {
@@ -162,12 +168,12 @@
         flex-wrap: wrap;
         justify-content: space-between;
         align-items: center;
-        gap: 14px;
-        margin-bottom: 16px;
+        gap: 10px;
+        margin-bottom: 10px;
     }
 
     .ps-period-title {
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 700;
         color: var(--brand-navy);
     }
@@ -175,120 +181,146 @@
     .ps-period-meta {
         display: flex;
         flex-wrap: wrap;
-        gap: 18px;
-        font-size: 12px;
-        color: #64748b;
-        margin-top: 6px;
-    }
-
-    .ps-period-meta span {
-        display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
+        font-size: 11px;
+        color: #64748b;
+        margin-top: 2px;
     }
 
     .ps-period-meta strong {
-        color: #1e293b;
+        color: #334155;
         font-weight: 600;
     }
 
     .ps-status-active {
         background: #dcfce7;
         color: #166534;
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 700;
-        padding: 2px 9px;
+        padding: 2px 7px;
         border-radius: 999px;
     }
 
     .ps-status-inactive {
         background: #f1f5f9;
         color: #475569;
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 700;
-        padding: 2px 9px;
+        padding: 2px 7px;
         border-radius: 999px;
     }
 
-    /* Excel-style Document Table */
+    /* Compact Clean Document Table */
     .ps-table-wrapper {
         width: 100%;
         overflow-x: auto;
-        border: 1px solid #dbe3ed;
-        border-radius: 4px;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
         background: #ffffff;
     }
 
-    .excel-table {
+    .excel-table.table {
         width: 100%;
         margin: 0;
         border-collapse: separate;
         border-spacing: 0;
         color: #334155;
-        font-size: 12px;
+        font-size: 11.5px;
     }
 
-    .excel-table th,
-    .excel-table td {
-        border-right: 1px solid #dbe3ed;
-        border-bottom: 1px solid #dbe3ed;
-        padding: 9px 12px;
+    .excel-table.table th,
+    .excel-table.table td {
+        border-right: 1px solid #edf0f4;
+        border-bottom: 1px solid #edf0f4;
+        padding: 6px 10px;
         vertical-align: middle;
-        font-size: 12px;
-        line-height: 1.5;
+        font-size: 11.5px;
+        line-height: 1.4;
     }
 
-    .excel-table th:last-child,
-    .excel-table td:last-child {
+    .excel-table.table th:last-child,
+    .excel-table.table td:last-child {
         border-right: none;
     }
 
-    .excel-table tbody tr:last-child td {
+    .excel-table.table tbody tr:last-child td {
         border-bottom: none;
     }
 
-    .excel-table thead th {
-        background: #e9eef5;
-        color: #334155;
-        font-size: 12px;
+    .excel-table.table thead th {
+        background: #f1f5f9 !important;
+        color: #475569 !important;
+        font-size: 11px;
         font-weight: 700;
         text-align: left;
+        text-transform: none;
+        letter-spacing: 0;
         white-space: nowrap;
+        height: 32px;
     }
 
-    .excel-table thead th:first-child {
-        background: #e2e8f0;
-    }
-
-    .excel-table tbody td {
+    .excel-table.table tbody td {
         background: #ffffff;
         color: #475569;
     }
 
-    .excel-table tbody tr:hover td {
+    .excel-table.table tbody tr:hover td {
         background: #f8fafc;
     }
 
     .ps-unit-pill {
         display: inline-block;
         background: #f1f5f9;
-        color: #334155;
+        color: #64748b;
         border: 1px solid #e2e8f0;
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 600;
-        padding: 2px 8px;
+        padding: 1px 6px;
         border-radius: 4px;
+        margin-left: 6px;
+        vertical-align: middle;
+    }
+
+    .ps-file-trigger {
+        background: transparent;
+        border: none;
+        padding: 0;
+        color: #1d4ed8;
+        font-size: 11.5px;
+        font-weight: 500;
+        text-align: left;
+        cursor: pointer;
+        max-width: 240px;
+        display: inline-block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    .ps-file-trigger:hover {
+        text-decoration: underline;
     }
 
     .ps-doc-badge {
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        font-size: 11px;
-        font-weight: 700;
-        padding: 3px 9px;
-        border-radius: 5px;
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
         white-space: nowrap;
+    }
+
+    .ps-doc-badge::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        display: inline-block;
     }
 
     .ps-doc-verified { background: #dcfce7; color: #166534; }
@@ -296,18 +328,18 @@
     .ps-doc-rejected { background: #fee2e2; color: #991b1b; }
     .ps-doc-empty    { background: #f1f5f9; color: #64748b; }
 
-    /* Three-Dots Action Button & Menu (matching monitoring.blade.php) */
+    /* Three-Dots Action Button & Menu */
     .detail-button {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 28px;
-        height: 28px;
+        width: 26px;
+        height: 26px;
         border: none;
         border-radius: 5px;
         background: transparent;
         color: #475569;
-        font-size: 14px;
+        font-size: 13px;
         cursor: pointer;
     }
 
@@ -316,9 +348,16 @@
         color: #1e293b;
     }
 
+    .ps-upload-mini-btn {
+        height: 25px !important;
+        max-height: 25px !important;
+        padding: 0 8px !important;
+        font-size: 11px !important;
+    }
+
     .action-menu {
-        min-width: 165px;
-        padding: 5px;
+        min-width: 155px;
+        padding: 4px;
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 7px;
@@ -329,10 +368,10 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 7px 10px;
+        padding: 6px 9px;
         border-radius: 5px;
         color: #334155;
-        font-size: 12px;
+        font-size: 11.5px;
     }
 
     .action-menu .dropdown-item:hover {
@@ -370,34 +409,51 @@
         background: #f8fafc;
         overflow: hidden;
     }
+
+    .ps-confirm-banner {
+        border-radius: 8px;
+        padding: 12px 14px;
+        font-size: 12px;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .ps-confirm-banner.is-verify {
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        color: #166534;
+    }
+
+    .ps-confirm-banner.is-reject {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #991b1b;
+    }
 </style>
 
 <div class="ps-wrapper">
 
     <div class="ps-summary-card">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
             <div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <span class="ps-code-pill">
-                        <i class="bi bi-folder2-open"></i>{{ $project->project_code }}
-                    </span>
-                    <span class="ps-group-pill">
-                        <i class="bi bi-diagram-3"></i>{{ $project->group_name ?? 'Non-Group' }}
-                    </span>
+                    <h2 class="ps-project-title">{{ $project->customer_name }}</h2>
+                    <span class="ps-code-pill">{{ $project->project_code }}</span>
+                    <span class="ps-group-pill">{{ $project->group_name ?? 'Non-Group' }}</span>
                 </div>
 
-                <h2 class="ps-project-title">{{ $project->customer_name }}</h2>
-
                 <div class="ps-meta-strip">
-                    <span><i class="bi bi-layers me-1 text-primary"></i>{{ $periods->count() }} {{ __('Periods') }}</span>
-                    <span><i class="bi bi-file-earmark-check me-1 text-success"></i>{{ $verifiedAllDocs }}/{{ $totalAllDocs }} {{ __('Verified') }}</span>
+                    <span>{{ $periods->count() }} {{ __('Periods') }}</span>
+                    <span>•</span>
+                    <span>{{ $verifiedAllDocs }}/{{ $totalAllDocs }} {{ __('Verified') }}</span>
                 </div>
             </div>
 
-            <div class="ps-compliance-panel">
-                <div class="d-flex justify-content-between align-items-baseline gap-3">
-                    <span class="text-uppercase fw-bold text-secondary" style="font-size: 11px;">{{ __('Compliance') }}</span>
-                    <span class="fw-bold" style="font-size: 16px; color: var(--brand-navy);">{{ $overallCompliance }}%</span>
+            <div class="ps-compliance-inline">
+                <div class="d-flex justify-content-between align-items-baseline gap-2">
+                    <span class="text-secondary fw-semibold" style="font-size: 11px;">{{ __('Compliance') }}</span>
+                    <span class="fw-bold" style="font-size: 14px; color: var(--brand-navy);">{{ $overallCompliance }}%</span>
                 </div>
                 <div class="ps-progress">
                     <div class="ps-progress-bar" style="width: {{ $overallCompliance }}%;"></div>
@@ -506,17 +562,18 @@
             <div class="ps-period-header">
                 <div>
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <span class="ps-period-title">Period {{ $period->period_number }}</span>
+                        <span class="ps-period-title">{{ __('Period') }} {{ $period->period_number }}</span>
                         <span class="{{ $isActivePeriod ? 'ps-status-active' : 'ps-status-inactive' }}">
-                            {{ ucfirst($period->status ?? 'active') }}
+                            {{ $isActivePeriod ? __('Active') : __('Inactive') }}
                         </span>
                     </div>
 
                     <div class="ps-period-meta">
-                        <span><i class="bi bi-calendar-event text-primary"></i> Year: <strong>{{ $period->year_entered ?? '-' }}</strong></span>
-                        <span><i class="bi bi-person-badge text-primary"></i> AMS: <strong>{{ $period->amsUser?->name ?? '-' }}</strong></span>
+                        <span>{{ __('Year') }}: <strong>{{ $period->year_entered ?? '-' }}</strong></span>
+                        <span>•</span>
+                        <span>{{ __('AMS') }}: <strong>{{ $period->amsUser?->name ?? '-' }}</strong></span>
+                        <span>•</span>
                         <span>
-                            <i class="bi bi-calendar-range text-primary"></i>
                             <strong>{{ $period->start_date ? $period->start_date->format('d M Y') : '-' }}</strong>
                             –
                             <strong>{{ $period->end_date ? $period->end_date->format('d M Y') : '-' }}</strong>
@@ -524,12 +581,12 @@
                     </div>
                 </div>
 
-                <div class="text-md-end" style="min-width: 110px;">
-                    <div style="font-size: 12px; font-weight: 700; color: var(--brand-navy);">
+                <div class="text-md-end" style="min-width: 105px;">
+                    <div style="font-size: 11.5px; font-weight: 700; color: var(--brand-navy);">
                         {{ $periodCompliance }}%
                         <span class="text-secondary fw-normal">({{ $periodVerifiedDocs }}/{{ $periodTotalDocs }})</span>
                     </div>
-                    <div class="ps-progress mt-1" style="height: 5px;">
+                    <div class="ps-progress" style="height: 4px;">
                         <div class="ps-progress-bar" style="width: {{ $periodCompliance }}%;"></div>
                     </div>
                 </div>
@@ -539,24 +596,22 @@
                 <table class="table excel-table align-middle">
                     <thead>
                         <tr>
-                            <th style="width: 48px;" class="text-center">{{ __('No') }}</th>
-                            <th>{{ __('Document Name') }}</th>
-                            <th style="width: 110px;">{{ __('Unit') }}</th>
-                            <th style="width: 185px;">{{ __('File') }}</th>
-                            <th style="width: 155px;">{{ __('Upload Date') }}</th>
-                            <th style="width: 130px;">{{ __('Status') }}</th>
-                            <th style="width: 68px;" class="text-center">{{ __('Detail') }}</th>
+                            <th style="width: 38px;" class="text-center">{{ __('No') }}</th>
+                            <th>{{ __('Document') }}</th>
+                            <th style="width: 260px;">{{ __('File') }}</th>
+                            <th style="width: 120px;">{{ __('Status') }}</th>
+                            <th style="width: 56px;" class="text-center">{{ __('Action') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($periodDocs as $index => $document)
                             @php
                                 $docStatus = $document->status ?? 'not_uploaded';
-                                [$badgeClass, $badgeIcon, $badgeLabel] = match ($docStatus) {
-                                    'verified' => ['ps-doc-verified', 'bi-check-circle-fill', __('Verified')],
-                                    'pending'  => ['ps-doc-pending', 'bi-clock-fill', __('Pending')],
-                                    'rejected' => ['ps-doc-rejected', 'bi-x-circle-fill', __('Rejected')],
-                                    default    => ['ps-doc-empty', 'bi-dash-circle', __('Not Uploaded')],
+                                [$badgeClass, $badgeLabel] = match ($docStatus) {
+                                    'verified' => ['ps-doc-verified', __('Verified')],
+                                    'pending'  => ['ps-doc-pending', __('Pending')],
+                                    'rejected' => ['ps-doc-rejected', __('Rejected')],
+                                    default    => ['ps-doc-empty', __('Not Uploaded')],
                                 };
 
                                 $unitCode = strtoupper((string) ($document->documentType->responsible_unit_code ?? ''));
@@ -581,39 +636,51 @@
                                 $downloadUrl = $hasFile ? route('projects.evidences.download', [$project, $evidence]) : '';
                             @endphp
                             <tr>
-                                <td class="text-center text-secondary">{{ $index + 1 }}</td>
+                                <td class="text-center text-muted">{{ $index + 1 }}</td>
 
-                                <td class="fw-semibold" style="color: #1e293b;">
-                                    {{ $document->documentType->name ?? '-' }}
+                                <td>
+                                    <span class="fw-semibold" style="color: #1e293b;">{{ $document->documentType->name ?? '-' }}</span>
+                                    @if($unitCode)
+                                        <span class="ps-unit-pill">{{ $unitCode }}</span>
+                                    @endif
                                 </td>
 
                                 <td>
-                                    <span class="ps-unit-pill">{{ $unitCode ?: '-' }}</span>
-                                </td>
-
-                                <td class="text-truncate" style="max-width: 185px;" title="{{ $hasFile ? $fileName : '' }}">
                                     @if($hasFile)
-                                        <div><i class="bi bi-paperclip text-primary me-1"></i>{{ $fileName }}</div>
-                                        @if($uploaderName)
-                                            <div class="text-muted" style="font-size: 10.5px;">oleh {{ $uploaderName }}</div>
+                                        <button type="button"
+                                                class="ps-file-trigger js-doc-detail-btn"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#documentDetailModal"
+                                                data-doc-name="{{ $document->documentType->name ?? '-' }}"
+                                                data-doc-unit="{{ $unitCode ?: '-' }}"
+                                                data-doc-status="{{ $badgeLabel }}"
+                                                data-doc-status-class="{{ $badgeClass }}"
+                                                data-file-name="{{ $fileName }}"
+                                                data-file-size="{{ $formatFileSize($evidence->file_size) }}"
+                                                data-file-mime="{{ $evidence->mime_type ?? ($evidence->external_url ? 'External URL' : '-') }}"
+                                                data-uploaded-at="{{ $uploadedAt ? $uploadedAt->format('d M Y, H:i') : '-' }}"
+                                                data-preview-url="{{ $previewUrl }}"
+                                                data-download-url="{{ $downloadUrl }}"
+                                                data-is-external="{{ !empty($evidence->external_url) && empty($evidence->file_path) ? '1' : '0' }}"
+                                                data-external-url="{{ $evidence->external_url ?? '' }}"
+                                                title="{{ $fileName }}">
+                                            {{ $fileName }}
+                                        </button>
+                                        @if($uploadedAt)
+                                            <div class="text-muted" style="font-size: 10px;">
+                                                {{ $uploadedAt->format('d M Y') }}@if($uploaderName) • {{ $uploaderName }}@endif
+                                            </div>
                                         @endif
                                     @else
                                         <span class="text-muted">-</span>
                                     @endif
                                 </td>
 
-                                <td class="text-nowrap">
-                                    {{ $uploadedAt ? $uploadedAt->format('d M Y, H:i') : '-' }}
-                                </td>
-
                                 <td>
-                                    <span class="ps-doc-badge {{ $badgeClass }}">
-                                        <i class="bi {{ $badgeIcon }}"></i>
-                                        {{ $badgeLabel }}
-                                    </span>
+                                    <span class="ps-doc-badge {{ $badgeClass }}">{{ $badgeLabel }}</span>
                                     @if($latestNote)
-                                        <div class="text-muted mt-1" style="font-size: 10.5px; max-width: 190px; white-space: normal;">
-                                            <i class="bi bi-chat-left-text me-1"></i>{{ $latestNote }}
+                                        <div class="text-muted text-truncate mt-1" style="font-size: 10px; max-width: 145px;" title="{{ $latestNote }}">
+                                            {{ $latestNote }}
                                         </div>
                                     @endif
                                 </td>
@@ -621,24 +688,25 @@
                                 <td class="text-center">
                                     @if($isUploaderOnly && $canUploadDoc && !$hasFile)
                                         <button type="button"
-                                                class="btn btn-sm btn-primary js-open-upload-modal"
+                                                class="btn btn-sm btn-primary ps-upload-mini-btn js-open-upload-modal"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#uploadDocumentModal"
                                                 data-upload-url="{{ route('projects.documents.upload', [$project, $document]) }}"
                                                 data-doc-name="{{ $document->documentType->name ?? '-' }}"
                                                 data-doc-unit="{{ $unitCode ?: '-' }}"
-                                                data-period-label="Period {{ $period->period_number }} ({{ $period->year_entered }})"
+                                                data-period-label="{{ __('Period') }} {{ $period->period_number }} ({{ $period->year_entered }})"
                                                 data-current-file="">
-                                            <i class="bi bi-cloud-arrow-up"></i>
-                                            <span>Upload</span>
+                                            <i class="bi bi-upload"></i>
+                                            <span>{{ __('Upload') }}</span>
                                         </button>
                                     @elseif($hasFile || $canUploadDoc || $canVerify)
                                         <div class="dropdown">
                                             <button class="detail-button"
                                                     type="button"
                                                     data-bs-toggle="dropdown"
+                                                    data-bs-popper-config='{"strategy":"fixed"}'
                                                     aria-expanded="false"
-                                                    title="Document actions">
+                                                    title="{{ __('Action') }}">
                                                 <i class="bi bi-three-dots-vertical"></i>
                                             </button>
 
@@ -662,14 +730,14 @@
                                                                 data-is-external="{{ !empty($evidence->external_url) && empty($evidence->file_path) ? '1' : '0' }}"
                                                                 data-external-url="{{ $evidence->external_url ?? '' }}">
                                                             <i class="bi bi-eye text-primary"></i>
-                                                            <span>View File</span>
+                                                            <span>{{ __('Detail') }}</span>
                                                         </button>
                                                     </li>
 
                                                     <li>
                                                         <a class="dropdown-item" href="{{ $downloadUrl }}">
                                                             <i class="bi bi-download text-success"></i>
-                                                            <span>Download</span>
+                                                            <span>{{ __('Download') }}</span>
                                                         </a>
                                                     </li>
                                                 @endif
@@ -683,32 +751,48 @@
                                                                 data-upload-url="{{ route('projects.documents.upload', [$project, $document]) }}"
                                                                 data-doc-name="{{ $document->documentType->name ?? '-' }}"
                                                                 data-doc-unit="{{ $unitCode ?: '-' }}"
-                                                                data-period-label="Period {{ $period->period_number }} ({{ $period->year_entered }})"
+                                                                data-period-label="{{ __('Period') }} {{ $period->period_number }} ({{ $period->year_entered }})"
                                                                 data-current-file="{{ $hasFile ? $fileName : '' }}">
                                                             <i class="bi bi-cloud-arrow-up text-primary"></i>
-                                                            <span>{{ $hasFile ? 'Replace File' : 'Upload File' }}</span>
+                                                            <span>{{ $hasFile ? __('Replace File') : __('Upload File') }}</span>
                                                         </button>
                                                     </li>
                                                 @endif
 
                                                 @if($canVerify)
                                                     @if($hasFile || $canUploadDoc)
-                                                        <li><hr class="dropdown-divider"></li>
+                                                        <li><hr class="dropdown-divider my-1"></li>
                                                     @endif
                                                     <li>
                                                         <button type="button"
                                                                 class="dropdown-item js-open-verify-modal"
+                                                                data-decision="verified"
                                                                 data-bs-toggle="modal"
                                                                 data-bs-target="#verifyDocumentModal"
                                                                 data-verify-url="{{ route('projects.documents.verify', [$project, $document]) }}"
                                                                 data-doc-name="{{ $document->documentType->name ?? '-' }}"
                                                                 data-doc-unit="{{ $unitCode ?: '-' }}"
-                                                                data-current-status="{{ $docStatus }}"
                                                                 data-file-name="{{ $hasFile ? $fileName : '' }}"
                                                                 data-uploader="{{ $uploaderName ?? '' }}"
                                                                 data-preview-url="{{ $previewUrl }}">
-                                                            <i class="bi bi-patch-check text-warning"></i>
-                                                            <span>Verify</span>
+                                                            <i class="bi bi-patch-check text-success"></i>
+                                                            <span>{{ __('Verify') }}</span>
+                                                        </button>
+                                                    </li>
+                                                    <li>
+                                                        <button type="button"
+                                                                class="dropdown-item text-danger js-open-verify-modal"
+                                                                data-decision="rejected"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#verifyDocumentModal"
+                                                                data-verify-url="{{ route('projects.documents.verify', [$project, $document]) }}"
+                                                                data-doc-name="{{ $document->documentType->name ?? '-' }}"
+                                                                data-doc-unit="{{ $unitCode ?: '-' }}"
+                                                                data-file-name="{{ $hasFile ? $fileName : '' }}"
+                                                                data-uploader="{{ $uploaderName ?? '' }}"
+                                                                data-preview-url="{{ $previewUrl }}">
+                                                            <i class="bi bi-x-circle text-danger"></i>
+                                                            <span>{{ __('Reject') }}</span>
                                                         </button>
                                                     </li>
                                                 @endif
@@ -721,8 +805,8 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="text-center py-4 text-secondary">
-                                    No documents available in this period.
+                                <td colspan="5" class="text-center py-3 text-secondary">
+                                    {{ __('No documents available in this period.') }}
                                 </td>
                             </tr>
                         @endforelse
@@ -733,7 +817,7 @@
     @empty
         <div class="ps-period-card text-center py-4">
             <i class="bi bi-calendar-x fs-4 text-secondary d-block mb-1"></i>
-            <div class="fw-bold" style="color: var(--brand-navy); font-size: 13px;">No periods found</div>
+            <div class="fw-bold" style="color: var(--brand-navy); font-size: 13px;">{{ __('No periods found') }}</div>
         </div>
     @endforelse
 
@@ -783,8 +867,8 @@
             <div class="modal-footer border-top py-2 px-4 d-flex justify-content-between">
                 <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
                 <div class="d-flex gap-2">
-                    <a href="#" id="modalOpenTabBtn" target="_blank" rel="noopener" class="btn btn-sm btn-secondary">
-                        <i class="bi bi-box-arrow-up-right"></i> Open Tab
+                    <a href="#" id="modalOpenTabBtn" target="_blank" rel="noopener" class="btn btn-sm btn-secondary hover-underline">
+                        {{ __('Open Tab') }}
                     </a>
                     <a href="#" id="modalDownloadBtn" class="btn btn-sm btn-primary">
                         <i class="bi bi-download"></i> Download
@@ -892,10 +976,12 @@
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
                 <form id="verifyDocumentForm" action="" method="POST">
                     @csrf
+                    <input type="hidden" name="status" id="verifyStatusInput" value="verified">
+
                     <div class="modal-header border-bottom py-3 px-4" style="background: #F8FAFC;">
                         <div>
                             <h6 class="modal-title fw-bold mb-0" id="verifyModalTitle" style="color: var(--brand-navy); font-size: 14px;">
-                                Verify Document
+                                {{ __('Confirm Verification') }}
                             </h6>
                             <small class="text-secondary" id="verifyModalSubtitle" style="font-size: 11.5px;">-</small>
                         </div>
@@ -903,6 +989,13 @@
                     </div>
 
                     <div class="modal-body px-4 py-3" style="font-size: 12px;">
+                        <div id="showConfirmBanner" class="ps-confirm-banner is-verify mb-3">
+                            <i id="showConfirmBannerIcon" class="bi bi-patch-check-fill fs-5"></i>
+                            <div id="showConfirmQuestion" class="fw-semibold">
+                                {{ __('Are you sure you want to verify (approve) this document?') }}
+                            </div>
+                        </div>
+
                         <div id="verifyFileInfoBox" class="p-2 px-3 mb-3 rounded-2 border d-none" style="background: #F8FAFC; font-size: 11.5px;">
                             <div class="d-flex justify-content-between align-items-center gap-2">
                                 <div class="text-truncate">
@@ -910,36 +1003,29 @@
                                     <strong id="verifyFileNameText">-</strong>
                                     <span id="verifyUploaderText" class="text-secondary ms-1"></span>
                                 </div>
-                                <a href="#" id="verifyPreviewLink" target="_blank" rel="noopener" class="text-decoration-none fw-semibold flex-shrink-0" style="color: var(--brand-blue);">
-                                    Lihat File <i class="bi bi-box-arrow-up-right"></i>
+                                <a href="#" id="verifyPreviewLink" target="_blank" rel="noopener" class="hover-underline fw-semibold flex-shrink-0" style="color: var(--brand-blue);">
+                                    {{ __('View File') }}
                                 </a>
                             </div>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold text-secondary mb-1">{{ __('Verification Decision') }} *</label>
-                            <select name="status" id="verifyStatusSelect" class="form-select form-select-sm" required>
-                                <option value="verified">{{ __('Verified (Approve)') }}</option>
-                                <option value="rejected">{{ __('Rejected (Revision Needed)') }}</option>
-                            </select>
-                        </div>
-
                         <div>
-                            <label class="form-label fw-semibold text-secondary mb-1">
+                            <label for="verifyNotesInput" class="form-label fw-semibold text-secondary mb-1">
                                 {{ __('Notes') }} <span id="showVerifyNotesReq" class="text-danger d-none">*</span>
                             </label>
                             <textarea name="notes"
                                       id="verifyNotesInput"
                                       rows="2"
                                       class="form-control form-control-sm"
-                                      placeholder="{{ __('Add notes (required if rejected)...') }}"></textarea>
+                                      placeholder="{{ __('Optional notes...') }}"></textarea>
                         </div>
                     </div>
 
-                    <div class="modal-footer border-top py-2 px-4">
+                    <div class="modal-footer border-top py-2 px-4" style="background: #F8FAFC;">
                         <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
-                        <button type="submit" class="btn btn-sm btn-primary">
-                            <i class="bi bi-patch-check"></i> {{ __('Confirm') }}
+                        <button type="submit" id="showVerifySubmitBtn" class="btn btn-sm btn-success">
+                            <i id="showVerifySubmitIcon" class="bi bi-patch-check"></i>
+                            <span id="showVerifySubmitText">{{ __('Yes, Verify') }}</span>
                         </button>
                     </div>
                 </form>
@@ -1077,40 +1163,79 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     const verifyForm = document.getElementById('verifyDocumentForm');
+    const verifyStatusInput = document.getElementById('verifyStatusInput');
     const verifyTitle = document.getElementById('verifyModalTitle');
     const verifySubtitle = document.getElementById('verifyModalSubtitle');
-    const verifyStatusSelect = document.getElementById('verifyStatusSelect');
+    const showConfirmBanner = document.getElementById('showConfirmBanner');
+    const showConfirmBannerIcon = document.getElementById('showConfirmBannerIcon');
+    const showConfirmQuestion = document.getElementById('showConfirmQuestion');
     const verifyNotesInput = document.getElementById('verifyNotesInput');
     const showVerifyNotesReq = document.getElementById('showVerifyNotesReq');
     const verifyFileInfoBox = document.getElementById('verifyFileInfoBox');
     const verifyFileNameText = document.getElementById('verifyFileNameText');
     const verifyUploaderText = document.getElementById('verifyUploaderText');
     const verifyPreviewLink = document.getElementById('verifyPreviewLink');
+    const showVerifySubmitBtn = document.getElementById('showVerifySubmitBtn');
+    const showVerifySubmitIcon = document.getElementById('showVerifySubmitIcon');
+    const showVerifySubmitText = document.getElementById('showVerifySubmitText');
 
-    function syncShowVerifyNotesReq() {
-        const isRejected = verifyStatusSelect && verifyStatusSelect.value === 'rejected';
-        if (verifyNotesInput) verifyNotesInput.required = isRejected;
-        if (showVerifyNotesReq) showVerifyNotesReq.classList.toggle('d-none', !isRejected);
-    }
-
-    verifyStatusSelect?.addEventListener('change', syncShowVerifyNotesReq);
+    const showVerifyI18n = {
+        confirmVerifyTitle: @json(__('Confirm Verification')),
+        confirmRejectTitle: @json(__('Confirm Rejection')),
+        verifyQuestion: @json(__('Are you sure you want to verify (approve) this document?')),
+        rejectQuestion: @json(__('Are you sure you want to reject this document? It will be returned to the responsible unit for re-upload.')),
+        yesVerify: @json(__('Yes, Verify')),
+        yesReject: @json(__('Yes, Reject')),
+        optionalNotes: @json(__('Optional notes...')),
+        requiredRejectNotes: @json(__('Reason for rejection (required)...')),
+        byLabel: @json(__('by')),
+    };
 
     document.querySelectorAll('.js-open-verify-modal').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const d = this.dataset;
+            const isReject = d.decision === 'rejected';
+
             if (verifyForm) verifyForm.action = d.verifyUrl || '';
-            if (verifyTitle) verifyTitle.textContent = 'Verifikasi: ' + (d.docName || 'Document');
-            if (verifySubtitle) verifySubtitle.textContent = 'Unit: ' + (d.docUnit || '-');
-            if (verifyStatusSelect) {
-                verifyStatusSelect.value = d.currentStatus === 'rejected' ? 'rejected' : 'verified';
+            if (verifyStatusInput) verifyStatusInput.value = isReject ? 'rejected' : 'verified';
+            if (verifyTitle) verifyTitle.textContent = isReject ? showVerifyI18n.confirmRejectTitle : showVerifyI18n.confirmVerifyTitle;
+            if (verifySubtitle) verifySubtitle.textContent = (d.docName || '-') + ' • Unit ' + (d.docUnit || '-');
+
+            if (showConfirmBanner) {
+                showConfirmBanner.classList.toggle('is-reject', isReject);
+                showConfirmBanner.classList.toggle('is-verify', !isReject);
             }
-            if (verifyNotesInput) verifyNotesInput.value = '';
+            if (showConfirmBannerIcon) {
+                showConfirmBannerIcon.className = isReject ? 'bi bi-x-circle-fill fs-5' : 'bi bi-patch-check-fill fs-5';
+            }
+            if (showConfirmQuestion) {
+                showConfirmQuestion.textContent = isReject ? showVerifyI18n.rejectQuestion : showVerifyI18n.verifyQuestion;
+            }
+
+            if (verifyNotesInput) {
+                verifyNotesInput.value = '';
+                verifyNotesInput.required = isReject;
+                verifyNotesInput.placeholder = isReject ? showVerifyI18n.requiredRejectNotes : showVerifyI18n.optionalNotes;
+            }
+            if (showVerifyNotesReq) {
+                showVerifyNotesReq.classList.toggle('d-none', !isReject);
+            }
+
+            if (showVerifySubmitBtn) {
+                showVerifySubmitBtn.className = isReject ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-success';
+            }
+            if (showVerifySubmitIcon) {
+                showVerifySubmitIcon.className = isReject ? 'bi bi-x-circle' : 'bi bi-patch-check';
+            }
+            if (showVerifySubmitText) {
+                showVerifySubmitText.textContent = isReject ? showVerifyI18n.yesReject : showVerifyI18n.yesVerify;
+            }
 
             if (verifyFileInfoBox) {
                 if (d.fileName && d.fileName.trim() !== '') {
                     verifyFileInfoBox.classList.remove('d-none');
                     if (verifyFileNameText) verifyFileNameText.textContent = d.fileName;
-                    if (verifyUploaderText) verifyUploaderText.textContent = d.uploader ? '• oleh ' + d.uploader : '';
+                    if (verifyUploaderText) verifyUploaderText.textContent = d.uploader ? '• ' + showVerifyI18n.byLabel + ' ' + d.uploader : '';
                     if (verifyPreviewLink) {
                         verifyPreviewLink.href = d.previewUrl || '#';
                         verifyPreviewLink.classList.toggle('d-none', !d.previewUrl);
@@ -1119,8 +1244,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     verifyFileInfoBox.classList.add('d-none');
                 }
             }
-
-            syncShowVerifyNotesReq();
         });
     });
 });

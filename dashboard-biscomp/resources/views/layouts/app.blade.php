@@ -212,15 +212,15 @@
         /* Notifikasi Dropdown */
         .notif-badge-count {
             position: absolute;
-            top: -5px;
-            right: -5px;
-            min-width: 18px;
-            height: 18px;
-            padding: 0 5px;
+            top: 0;
+            right: 0;
+            min-width: 17px;
+            height: 17px;
+            padding: 0 4px;
             border-radius: 999px;
             background: #EF4444;
             color: #ffffff;
-            font-size: 10px;
+            font-size: 9.5px;
             font-weight: 700;
             display: inline-flex;
             align-items: center;
@@ -277,19 +277,47 @@
             width: 36px;
             height: 36px;
             border-radius: 8px;
-            background: #F8FAFC;
-            border: 1px solid #E2E8F0;
-            display: flex;
+            background: transparent;
+            border: none;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
             color: var(--text-muted);
+            font-size: 1.1rem;
             position: relative;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: color 0.15s ease;
         }
 
-        .nav-icon-btn:hover {
-            background: #F1F5F9;
+        .nav-icon-btn:hover,
+        .nav-icon-btn:focus {
+            background: transparent;
+            color: var(--brand-blue);
+        }
+
+        .nav-lang-btn {
+            height: 36px;
+            padding: 0 6px;
+            border-radius: 8px;
+            background: transparent;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: color 0.15s ease;
+        }
+
+        .nav-lang-btn i {
+            font-size: 1.05rem;
+        }
+
+        .nav-lang-btn:hover,
+        .nav-lang-btn:focus {
+            background: transparent;
             color: var(--brand-blue);
         }
 
@@ -585,6 +613,47 @@
             border-color: #0D9488 !important;
             color: #ffffff !important;
         }
+
+        .hover-underline {
+            text-decoration: none !important;
+        }
+
+        .hover-underline:hover,
+        .hover-underline:focus {
+            text-decoration: underline !important;
+        }
+
+        .page-breadcrumb {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #64748B;
+            line-height: 1.4;
+        }
+
+        .page-breadcrumb a {
+            color: #64748B;
+            text-decoration: none;
+            transition: color 0.15s ease;
+        }
+
+        .page-breadcrumb a:hover {
+            color: var(--brand-blue);
+            text-decoration: underline;
+        }
+
+        .page-breadcrumb .crumb-sep {
+            font-size: 10px;
+            color: #94A3B8;
+        }
+
+        .page-breadcrumb .crumb-current {
+            color: #334155;
+            font-weight: 600;
+        }
     </style>
 </head>
 <body>
@@ -597,6 +666,11 @@
         <div class="container-fluid px-4 px-lg-5">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
                 <div>
+                    @hasSection('breadcrumb')
+                        <nav aria-label="breadcrumb" class="page-breadcrumb mb-1">
+                            @yield('breadcrumb')
+                        </nav>
+                    @endif
                     <h4 class="fw-bold mb-1" style="color: var(--brand-navy);">@yield('heading', __('Dashboard Overview'))</h4>
                 </div>
                 <div>

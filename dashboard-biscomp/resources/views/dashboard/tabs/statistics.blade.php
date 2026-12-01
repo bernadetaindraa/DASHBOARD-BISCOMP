@@ -54,65 +54,29 @@
         }
     }
 
-    // Data perbandingan mingguan (9-Nov-26 vs 16-Nov-26 + Kenaikan) & Total Kode Project (Line)
-    // Tetap mempertahankan nilai ini selama data baru belum diinput
-    $weeklyComparisonData = collect($weeklyComparison ?? [
-        [
-            'doc' => 'GI',
-            'prev_label' => '9-Nov-26',
-            'prev_val' => 88,
-            'curr_label' => '16-Nov-26',
-            'curr_val' => 92,
-            'kenaikan' => 4,
-            'project_codes_prev' => 40,
-            'project_codes_curr' => 45,
-        ],
-        [
-            'doc' => 'RR',
-            'prev_label' => '9-Nov-26',
-            'prev_val' => 80,
-            'curr_label' => '16-Nov-26',
-            'curr_val' => 82,
-            'kenaikan' => 2,
-            'project_codes_prev' => 40,
-            'project_codes_curr' => 45,
-        ],
-        [
-            'doc' => 'PI',
-            'prev_label' => '9-Nov-26',
-            'prev_val' => 85,
-            'curr_label' => '16-Nov-26',
-            'curr_val' => 85,
-            'kenaikan' => 0,
-            'project_codes_prev' => 40,
-            'project_codes_curr' => 45,
-        ],
-        [
-            'doc' => 'PA',
-            'prev_label' => '9-Nov-26',
-            'prev_val' => 77,
-            'curr_label' => '16-Nov-26',
-            'curr_val' => 83,
-            'kenaikan' => 6,
-            'project_codes_prev' => 40,
-            'project_codes_curr' => 45,
-        ],
-    ])->map(function ($row) {
-        $prevVal = (float) data_get($row, 'prev_val', 0);
-        $currVal = (float) data_get($row, 'curr_val', 0);
+    // Data perbandingan mingguan REAL dari database (dokumen terupload minggu lalu vs minggu ini + Checked %)
+    $fallbackTotalProjects = (int) ($totalProjects ?? 0);
+    $weeklyComparisonData = collect($weeklyComparison ?? [])->map(function ($row) use ($fallbackTotalProjects) {
+        $prevVal = (int) data_get($row, 'prev_val', 0);
+        $currVal = (int) data_get($row, 'curr_val', 0);
         $kenaikan = data_get($row, 'kenaikan');
 
         return [
             'doc' => strtoupper((string) data_get($row, 'doc', '-')),
-            'prev_label' => data_get($row, 'prev_label', '9-Nov-26'),
+            'prev_label' => (string) data_get($row, 'prev_label', __('Last Week')),
+            'curr_label' => (string) data_get($row, 'curr_label', __('This Week')),
             'prev_val' => $prevVal,
-            'curr_label' => data_get($row, 'curr_label', '16-Nov-26'),
             'curr_val' => $currVal,
-            'kenaikan' => is_null($kenaikan) ? round($currVal - $prevVal, 2) : $kenaikan,
-            'project_codes_prev' => (int) data_get($row, 'project_codes_prev', 0),
-            'project_codes_curr' => (int) data_get($row, 'project_codes_curr', 0),
+            'kenaikan' => is_null($kenaikan) ? ($currVal - $prevVal) : (int) $kenaikan,
+            'total' => (int) data_get($row, 'total', 0),
+            'total_projects' => (int) data_get($row, 'total_projects', $fallbackTotalProjects),
+            'checked_count' => (int) data_get($row, 'checked_count', 0),
+            'checked_pct' => (float) data_get($row, 'checked_pct', 0),
         ];
-    });
+    })->values();
+
+    $prevWeekHeader = $weeklyComparisonData->first()['prev_label'] ?? __('Last Week');
+    $currWeekHeader = $weeklyComparisonData->first()['curr_label'] ?? __('This Week');
 
     // Total kategori Group dan Non Group per NAMA CUSTOMER (bukan per project code)
     $groupCustomerCount = (int) ($customerCategoryCounts['Group'] ?? $groupCustomerCount ?? 0);
@@ -241,7 +205,7 @@
 .statistics-chart-wrapper {
     position: relative;
     width: 100%;
-    height: 290px;
+    height: 320px;
 }
 
 .statistics-chart-wrapper.doughnut-wrapper {
@@ -314,17 +278,20 @@
 .stat-clickable-pill:hover {
     background: #eff6ff;
     border-color: #bfdbfe;
+    text-decoration: underline;
     transform: translateY(-1px);
 }
 
 .stat-clickable-pill.pill-success:hover {
     background: #dcfce7;
     border-color: #bbf7d0;
+    text-decoration: underline;
 }
 
 .stat-clickable-pill.pill-warning:hover {
     background: #fef3c7;
     border-color: #fde68a;
+    text-decoration: underline;
 }
 
 .stat-customer-trigger {
@@ -341,6 +308,11 @@
 .stat-customer-trigger:hover {
     background: #eff6ff;
     border-color: #93c5fd;
+}
+
+.stat-customer-trigger:hover .stat-customer-label,
+.stat-customer-trigger:hover .stat-customer-value {
+    text-decoration: underline;
 }
 
 @media (max-width: 768px) {
@@ -497,16 +469,47 @@
 
     <div class="col-lg-8">
         <div class="statistics-card" id="documentComplianceCard">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                <h5 class="statistics-title mb-0">{{ __('Document Compliance') }}</h5>
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                <div>
+                    <h5 class="statistics-title mb-1">{{ __('Document Compliance') }}</h5>
+                    <p class="statistics-subtitle">{{ __('Uploaded (Last Week vs This Week) & Checked (%)') }}</p>
+                </div>
                 <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-light text-muted border">2026 • Bar vs Line</span>
-                    <button type="button"
-                            id="downloadChartImageBtn"
-                            class="btn btn-sm btn-primary">
-                        <i class="bi bi-image"></i>
-                        <span>{{ __('Download Chart') }}</span>
-                    </button>
+                    <a href="{{ route('dashboard.document-compliance.excel', request()->only(['year', 'search'])) }}"
+                       class="btn btn-sm btn-success">
+                        <i class="bi bi-file-earmark-excel"></i>
+                        <span>Excel</span>
+                    </a>
+                    <div class="dropdown">
+                        <button type="button"
+                                class="btn btn-sm btn-primary dropdown-toggle"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false">
+                            <i class="bi bi-image"></i>
+                            <span>{{ __('Image') }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0" style="font-size: 12px;">
+                            <li>
+                                <button type="button" id="downloadChartImageBtn" class="dropdown-item d-flex align-items-center gap-2 py-2">
+                                    <i class="bi bi-bar-chart-line text-primary"></i>
+                                    <span>{{ __('Chart Only (PNG)') }}</span>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" id="downloadTableImageBtn" class="dropdown-item d-flex align-items-center gap-2 py-2">
+                                    <i class="bi bi-table text-secondary"></i>
+                                    <span>{{ __('Table Only (PNG)') }}</span>
+                                </button>
+                            </li>
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li>
+                                <button type="button" id="downloadCombinedImageBtn" class="dropdown-item d-flex align-items-center gap-2 py-2 fw-semibold">
+                                    <i class="bi bi-file-earmark-image text-success"></i>
+                                    <span>{{ __('Chart & Table (PNG)') }}</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
 
@@ -516,34 +519,36 @@
 
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 mb-2 pt-2 border-top">
                 <span class="fw-bold text-secondary" style="font-size: 12px;">
-                    <i class="bi bi-table me-1"></i>{{ __('Weekly Comparison') }}
+                    <i class="bi bi-table me-1"></i>{{ __('Weekly Uploaded Comparison') }}
                 </span>
-                <button type="button"
-                        id="downloadTableImageBtn"
-                        class="btn btn-sm btn-secondary">
-                    <i class="bi bi-download"></i>
-                    <span>{{ __('Download Table') }}</span>
-                </button>
+                <span class="badge bg-light text-muted border" style="font-size: 10.5px;">
+                    {{ $prevWeekHeader }} vs {{ $currWeekHeader }}
+                </span>
             </div>
 
             <div class="table-responsive">
                 <table class="document-statistics-table text-center">
                     <thead>
                         <tr>
-                            <th class="text-start">2026</th>
-                            <th>9-Nov-26</th>
-                            <th>16-Nov-26</th>
+                            <th class="text-start">{{ __('Document') }}</th>
+                            <th>{{ __('Last Week') }} ({{ $prevWeekHeader }})</th>
+                            <th>{{ __('This Week') }} ({{ $currWeekHeader }})</th>
                             <th>{{ __('Increase') }}</th>
+                            <th>{{ __('Checked (%)') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($weeklyComparisonData as $w)
                             <tr>
                                 <td class="text-start fw-bold">{{ $w['doc'] }}</td>
-                                <td>{{ $w['prev_val'] }}</td>
-                                <td>{{ $w['curr_val'] }}</td>
+                                <td>{{ number_format($w['prev_val']) }}</td>
+                                <td class="fw-semibold text-dark">{{ number_format($w['curr_val']) }}</td>
                                 <td class="fw-bold {{ $w['kenaikan'] > 0 ? 'text-success' : 'text-muted' }}">
                                     {{ $w['kenaikan'] > 0 ? '+' . $w['kenaikan'] : $w['kenaikan'] }}
+                                </td>
+                                <td class="fw-bold text-success">
+                                    {{ number_format($w['checked_pct'], 2) }}%
+                                    <span class="text-muted fw-normal" style="font-size: 10.5px;">({{ $w['checked_count'] }}/{{ $w['total'] }})</span>
                                 </td>
                             </tr>
                         @endforeach
@@ -570,14 +575,11 @@
                         data-bs-target="#customerListModal"
                         data-category="group"
                         style="font-size: 11px;">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <span>
-                            <span style="color: #2563eb;"><i class="bi bi-circle-fill me-1"></i></span>
-                            <span class="text-muted">{{ __('Group (GA)') }}</span>
-                        </span>
-                        <i class="bi bi-box-arrow-up-right text-primary" style="font-size: 10px;"></i>
+                    <div class="d-flex align-items-center">
+                        <span style="color: #2563eb;"><i class="bi bi-circle-fill me-1"></i></span>
+                        <span class="text-muted stat-customer-label">{{ __('Group (GA)') }}</span>
                     </div>
-                    <div class="fw-bold mt-1 fs-6 text-dark">{{ number_format($groupCustomerCount) }}</div>
+                    <div class="fw-bold mt-1 fs-6 text-dark stat-customer-value">{{ number_format($groupCustomerCount) }}</div>
                 </button>
 
                 <button type="button"
@@ -586,14 +588,11 @@
                         data-bs-target="#customerListModal"
                         data-category="non_group"
                         style="font-size: 11px;">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <span>
-                            <span style="color: #f59e0b;"><i class="bi bi-circle-fill me-1"></i></span>
-                            <span class="text-muted">{{ __('Non Group (Non GA)') }}</span>
-                        </span>
-                        <i class="bi bi-box-arrow-up-right text-warning" style="font-size: 10px;"></i>
+                    <div class="d-flex align-items-center">
+                        <span style="color: #f59e0b;"><i class="bi bi-circle-fill me-1"></i></span>
+                        <span class="text-muted stat-customer-label">{{ __('Non Group (Non GA)') }}</span>
                     </div>
-                    <div class="fw-bold mt-1 fs-6 text-dark">{{ number_format($nonGroupCustomerCount) }}</div>
+                    <div class="fw-bold mt-1 fs-6 text-dark stat-customer-value">{{ number_format($nonGroupCustomerCount) }}</div>
                 </button>
             </div>
 
@@ -640,7 +639,6 @@
                                             data-doc-name="{{ $document['name'] }}"
                                             data-doc-status="verified">
                                         <span>{{ number_format($document['verified']) }}</span>
-                                        <i class="bi bi-box-arrow-up-right" style="font-size: 10px;"></i>
                                     </button>
                                 </td>
                                 <td class="text-center">
@@ -652,7 +650,6 @@
                                             data-doc-name="{{ $document['name'] }}"
                                             data-doc-status="pending">
                                         <span>{{ number_format($document['pending']) }}</span>
-                                        <i class="bi bi-box-arrow-up-right" style="font-size: 10px;"></i>
                                     </button>
                                 </td>
                                 <td>
@@ -779,43 +776,170 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // ======================================
-    // 1. DOCUMENT COMPLIANCE (BAR MINGGUAN + LINE TOTAL KODE PROJECT + ANGKA)
+    // 1. DOCUMENT COMPLIANCE (4 DATA: MINGGU LALU, MINGGU INI, TOTAL PROJECT, CHECKED %)
     // ======================================
     const documentCanvas = document.getElementById('documentChart');
     let documentChartInstance = null;
 
+    const chartLabelsI18n = {
+        lastWeek: @json(__('Last Week')),
+        thisWeek: @json(__('This Week')),
+        totalProjects: @json(__('Total Projects')),
+        checkedPct: @json(__('Checked (%)')),
+        uploadedDocs: @json(__('Uploaded Documents')),
+        increase: @json(__('Increase')),
+        checked: @json(__('Checked')),
+        document: @json(__('Document')),
+        docCompliance: @json(__('Document Compliance')),
+        weeklySubtitle: @json(__('Uploaded (Last Week vs This Week) & Checked (%)')),
+    };
+
     const barLineDataLabelsPlugin = {
         id: 'barLineDataLabels',
         afterDatasetsDraw(chart) {
-            const { ctx } = chart;
+            const { ctx, chartArea } = chart;
+            if (!chartArea) return;
+
             ctx.save();
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'bottom';
+
+            const bar0Meta = chart.getDatasetMeta(0);
+            const bar1Meta = chart.getDatasetMeta(1);
+
+            function drawBoxLabel(text, centerX, centerY, bgColor, textColor, padX, boxH, font) {
+                ctx.font = font;
+                const textW = ctx.measureText(text).width;
+                const boxW = Math.max(28, textW + padX * 2);
+                const x = centerX - boxW / 2;
+                const y = centerY - boxH / 2;
+
+                ctx.fillStyle = bgColor;
+                ctx.fillRect(x, y, boxW, boxH);
+
+                ctx.fillStyle = textColor;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, centerX, centerY + 0.5);
+
+                return { x: x, y: y, w: boxW, h: boxH };
+            }
 
             chart.data.datasets.forEach(function (dataset, datasetIndex) {
                 const meta = chart.getDatasetMeta(datasetIndex);
                 if (!meta || meta.hidden) return;
 
-                meta.data.forEach(function (element, index) {
-                    const rawVal = dataset.data[index];
-                    if (rawVal === null || rawVal === undefined) return;
+                // 1. BAR LABELS (Last Week = soft pink/lavender, This Week = soft orchid) di dalam bagian atas batang
+                if (dataset.type === 'bar') {
+                    const bgColor = datasetIndex === 0 ? '#f3d6ea' : '#df8ed0';
+                    meta.data.forEach(function (element, index) {
+                        const rawVal = dataset.data[index];
+                        if (rawVal === null || rawVal === undefined) return;
+                        const pos = element.tooltipPosition();
+                        const barHeight = Math.abs(chartArea.bottom - pos.y);
+                        const boxH = 19;
+                        const labelY = barHeight >= 30 ? (pos.y + 13) : (pos.y - 12);
+                        drawBoxLabel(
+                            String(rawVal),
+                            pos.x,
+                            labelY,
+                            bgColor,
+                            '#1e293b',
+                            6,
+                            boxH,
+                            '700 10.5px "Plus Jakarta Sans", Arial, sans-serif'
+                        );
+                    });
+                    return;
+                }
 
-                    const pos = element.tooltipPosition();
-                    const text = String(rawVal);
+                // 2. TOTAL PROJECTS (garis lurus cyan di atas batang + kotak oranye di atas garis agar tidak tertimpa)
+                if (dataset.customKey === 'total_projects') {
+                    meta.data.forEach(function (element, index) {
+                        const rawVal = dataset.data[index];
+                        if (rawVal === null || rawVal === undefined) return;
+                        const pos = element.tooltipPosition();
+                        const boxH = 19;
+                        const labelY = Math.max(chartArea.top + boxH / 2 + 1, pos.y - boxH / 2 - 5);
+                        drawBoxLabel(
+                            String(rawVal),
+                            pos.x,
+                            labelY,
+                            '#e86f2c',
+                            '#ffffff',
+                            6,
+                            boxH,
+                            '700 10.5px "Plus Jakarta Sans", Arial, sans-serif'
+                        );
+                    });
+                    return;
+                }
 
-                    if (dataset.type === 'line') {
-                        ctx.font = '700 11px "Plus Jakarta Sans", Arial, sans-serif';
-                        ctx.lineWidth = 3;
-                        ctx.strokeStyle = '#ffffff';
-                        ctx.strokeText(text, pos.x, pos.y - 8);
-                        ctx.fillStyle = '#dc2626';
-                        ctx.fillText(text, pos.x, pos.y - 8);
-                    } else {
-                        ctx.font = '700 10.5px "Plus Jakarta Sans", Arial, sans-serif';
-                        ctx.fillStyle = datasetIndex === 1 ? '#1e3a8a' : '#334155';
-                        ctx.fillText(text, pos.x, pos.y - 4);
-                    }
-                });
+                // 3. CHECKED (%) — kotak navy teks putih dengan garis kecil penghubung (leader line) ke titik garis hijau
+                if (dataset.customKey === 'checked_pct') {
+                    const totalPoints = meta.data.length;
+                    meta.data.forEach(function (element, index) {
+                        const rawVal = dataset.data[index];
+                        if (rawVal === null || rawVal === undefined) return;
+
+                        const dot = element.tooltipPosition();
+                        const pctText = Math.round(Number(rawVal)) + '%';
+                        const font = '700 11px "Plus Jakarta Sans", Arial, sans-serif';
+                        ctx.font = font;
+                        const boxW = Math.max(36, ctx.measureText(pctText).width + 12);
+                        const boxH = 21;
+
+                        // Tentukan tepi kiri & kanan pasangan batang pada kolom ini
+                        const b0 = bar0Meta && bar0Meta.data && bar0Meta.data[index] ? bar0Meta.data[index] : null;
+                        const b1 = bar1Meta && bar1Meta.data && bar1Meta.data[index] ? bar1Meta.data[index] : null;
+                        const barLeftEdge = b0 ? (b0.x - (b0.width || 24) / 2) : (dot.x - 28);
+                        const barRightEdge = b1 ? (b1.x + (b1.width || 24) / 2) : (dot.x + 28);
+
+                        const isRightSide = index === totalPoints - 1;
+                        let boxX;
+                        if (isRightSide) {
+                            boxX = Math.min(chartArea.right - boxW - 2, barRightEdge + 10);
+                        } else {
+                            boxX = Math.max(chartArea.left + 2, barLeftEdge - boxW - 10);
+                        }
+
+                        // Posisikan kotak navy di samping atas-tengah batang seperti contoh (sedikit di bawah titik garis hijau)
+                        const boxCenterY = Math.min(
+                            chartArea.bottom - boxH / 2 - 8,
+                            Math.max(chartArea.top + boxH / 2 + 26, dot.y + 34)
+                        );
+                        const boxY = boxCenterY - boxH / 2;
+
+                        // Gambar garis kecil (leader line) tipis abu-abu dari kotak navy menuju titik garis hijau
+                        ctx.save();
+                        ctx.strokeStyle = '#94a3b8';
+                        ctx.lineWidth = 1.2;
+                        ctx.beginPath();
+                        if (isRightSide) {
+                            const startX = boxX;
+                            const elbowX = startX - 5;
+                            ctx.moveTo(startX, boxCenterY);
+                            ctx.lineTo(elbowX, boxCenterY);
+                            ctx.lineTo(dot.x, dot.y);
+                        } else {
+                            const startX = boxX + boxW;
+                            const elbowX = startX + 5;
+                            ctx.moveTo(startX, boxCenterY);
+                            ctx.lineTo(elbowX, boxCenterY);
+                            ctx.lineTo(dot.x, dot.y);
+                        }
+                        ctx.stroke();
+                        ctx.restore();
+
+                        // Gambar kotak navy dengan angka persentase putih tebal
+                        ctx.fillStyle = '#002060';
+                        ctx.fillRect(boxX, boxY, boxW, boxH);
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = font;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(pctText, boxX + boxW / 2, boxCenterY + 0.5);
+                    });
+                }
             });
 
             ctx.restore();
@@ -826,10 +950,21 @@ document.addEventListener('DOMContentLoaded', function () {
         const labels = weeklyData.map(item => item.doc);
         const prevValues = weeklyData.map(item => Number(item.prev_val));
         const currValues = weeklyData.map(item => Number(item.curr_val));
-        const projectCodeTotals = weeklyData.map(item => Number(item.project_codes_curr || item.project_codes_prev || 0));
+        const totalProjectsLine = weeklyData.map(item => Number(item.total_projects || 0));
+        const checkedPcts = weeklyData.map(item => Number(item.checked_pct || 0));
 
-        const prevLabel = weeklyData[0].prev_label || '9-Nov-26';
-        const currLabel = weeklyData[0].curr_label || '16-Nov-26';
+        const maxBarVal = Math.max(...prevValues, ...currValues, 10);
+        const maxPctVal = Math.max(...checkedPcts, 0);
+        const totalProjectsVal = totalProjectsLine[0] || 0;
+
+        // Skala Y utama (kelipatan 10, min 0..100) + ruang atas khusus kotak Total Projects
+        const visualTotalVal = Math.max(totalProjectsVal, maxBarVal + 8, maxPctVal + 4);
+        const yTickMax = Math.max(100, Math.ceil(visualTotalVal / 10) * 10);
+        const yAxisMax = yTickMax + 14;
+        const yTotalMax = totalProjectsVal > 0 ? (totalProjectsVal * yAxisMax) / visualTotalVal : yAxisMax;
+
+        const prevLabel = weeklyData[0].prev_label || chartLabelsI18n.lastWeek;
+        const currLabel = weeklyData[0].curr_label || chartLabelsI18n.thisWeek;
 
         documentChartInstance = new Chart(documentCanvas, {
             plugins: [barLineDataLabelsPlugin],
@@ -840,30 +975,50 @@ document.addEventListener('DOMContentLoaded', function () {
                         type: 'bar',
                         label: prevLabel,
                         data: prevValues,
-                        backgroundColor: '#93c5fd',
-                        borderRadius: 4,
+                        backgroundColor: '#0f5a78',
+                        borderRadius: 0,
+                        barPercentage: 1.0,
+                        categoryPercentage: 0.40,
                         yAxisID: 'y',
-                        order: 2
+                        order: 3
                     },
                     {
                         type: 'bar',
                         label: currLabel,
                         data: currValues,
-                        backgroundColor: '#2563eb',
-                        borderRadius: 4,
+                        backgroundColor: '#e86f2c',
+                        borderRadius: 0,
+                        barPercentage: 1.0,
+                        categoryPercentage: 0.40,
                         yAxisID: 'y',
+                        order: 3
+                    },
+                    {
+                        type: 'line',
+                        customKey: 'checked_pct',
+                        label: chartLabelsI18n.checkedPct,
+                        data: checkedPcts,
+                        borderColor: '#14532d',
+                        backgroundColor: '#14532d',
+                        borderWidth: 2.2,
+                        tension: 0,
+                        pointRadius: 2.5,
+                        pointHoverRadius: 5,
+                        yAxisID: 'y1',
                         order: 2
                     },
                     {
                         type: 'line',
-                        label: 'Total Project Codes',
-                        data: projectCodeTotals,
-                        borderColor: '#ef4444',
-                        backgroundColor: '#ef4444',
-                        borderWidth: 2.5,
-                        tension: 0.25,
-                        pointRadius: 4,
-                        yAxisID: 'y1',
+                        customKey: 'total_projects',
+                        label: chartLabelsI18n.totalProjects,
+                        data: totalProjectsLine,
+                        borderColor: '#0099d8',
+                        backgroundColor: '#0099d8',
+                        borderWidth: 2.2,
+                        tension: 0,
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        yAxisID: 'yTotal',
                         order: 1
                     }
                 ]
@@ -871,24 +1026,42 @@ document.addEventListener('DOMContentLoaded', function () {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                layout: {
+                    padding: {
+                        top: 8,
+                        left: 6,
+                        right: 12,
+                        bottom: 0
+                    }
+                },
                 plugins: {
                     legend: {
-                        position: 'top',
+                        position: 'bottom',
                         labels: {
-                            font: { size: 11 }
+                            font: { size: 11.5 },
+                            boxWidth: 18,
+                            boxHeight: 8,
+                            padding: 16
                         }
                     },
                     tooltip: {
                         callbacks: {
-                            afterBody: function(items) {
+                            label: function (ctx) {
+                                if (ctx.dataset.customKey === 'checked_pct') {
+                                    return ctx.dataset.label + ': ' + Number(ctx.raw).toFixed(2) + '%';
+                                }
+                                return ctx.dataset.label + ': ' + ctx.raw;
+                            },
+                            afterBody: function (items) {
                                 if (!items.length) return '';
                                 const idx = items[0].dataIndex;
                                 const row = weeklyData[idx];
                                 const diff = Number(row.kenaikan);
                                 const sign = diff > 0 ? '+' : '';
                                 return [
-                                    'Increase: ' + sign + diff,
-                                    'Total Project Codes: ' + row.project_codes_curr
+                                    chartLabelsI18n.increase + ': ' + sign + diff,
+                                    chartLabelsI18n.totalProjects + ': ' + row.total_projects,
+                                    chartLabelsI18n.checked + ': ' + row.checked_count + '/' + row.total + ' (' + Number(row.checked_pct).toFixed(2) + '%)'
                                 ];
                             }
                         }
@@ -899,30 +1072,40 @@ document.addEventListener('DOMContentLoaded', function () {
                         type: 'linear',
                         position: 'left',
                         beginAtZero: true,
-                        suggestedMax: 110,
-                        grace: '12%',
-                        title: {
-                            display: true,
-                            text: 'Achievement / Percentage',
-                            font: { size: 11 }
+                        min: 0,
+                        max: yAxisMax,
+                        ticks: {
+                            stepSize: 10,
+                            precision: 0,
+                            color: '#475569',
+                            font: { size: 11 },
+                            callback: function (value) {
+                                return value <= yTickMax ? value : '';
+                            }
                         },
-                        grid: { color: '#edf0f4' }
+                        grid: { color: '#e2e8f0' },
+                        border: { display: false }
                     },
                     y1: {
                         type: 'linear',
                         position: 'right',
-                        beginAtZero: true,
-                        grace: '15%',
-                        ticks: { precision: 0 },
-                        title: {
-                            display: true,
-                            text: 'Total Project Codes',
-                            font: { size: 11 }
-                        },
-                        grid: { drawOnChartArea: false }
+                        display: false,
+                        min: 0,
+                        max: yAxisMax
+                    },
+                    yTotal: {
+                        type: 'linear',
+                        position: 'left',
+                        display: false,
+                        min: 0,
+                        max: yTotalMax
                     },
                     x: {
-                        grid: { display: false }
+                        grid: { display: false },
+                        ticks: {
+                            color: '#334155',
+                            font: { size: 11.5, weight: '600' }
+                        }
                     }
                 }
             }
@@ -980,17 +1163,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
             ctx.fillStyle = '#1e293b';
             ctx.font = '700 18px "Plus Jakarta Sans", Arial, sans-serif';
-            ctx.fillText('Document Compliance', padding, padding + 20);
+            ctx.fillText(chartLabelsI18n.docCompliance, padding, padding + 20);
 
             ctx.fillStyle = '#64748b';
             ctx.font = '400 12px "Plus Jakarta Sans", Arial, sans-serif';
-            ctx.fillText(
-                'Weekly comparison & total project codes trend',
-                padding,
-                padding + 40
-            );
+            ctx.fillText(chartLabelsI18n.weeklySubtitle, padding, padding + 40);
 
-            drawRoundedBadge(ctx, '2026 • Bar vs Line', width - padding, padding + 4);
+            const badgeText = (weeklyData[0].prev_label || '-') + ' vs ' + (weeklyData[0].curr_label || '-');
+            drawRoundedBadge(ctx, badgeText, width - padding, padding + 4);
 
             ctx.drawImage(documentCanvas, padding, padding + headerHeight, contentWidth, chartHeight);
 
@@ -1001,19 +1181,101 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    function drawWeeklyTableOnCanvas(ctx, padding, tableY, contentWidth) {
+        const prevLabel = chartLabelsI18n.lastWeek + ' (' + (weeklyData[0].prev_label || '-') + ')';
+        const currLabel = chartLabelsI18n.thisWeek + ' (' + (weeklyData[0].curr_label || '-') + ')';
+        const tableHeaderHeight = 38;
+        const rowHeight = 36;
+        const tableHeight = tableHeaderHeight + weeklyData.length * rowHeight;
+
+        const colWidths = [
+            contentWidth * 0.16,
+            contentWidth * 0.24,
+            contentWidth * 0.24,
+            contentWidth * 0.14,
+            contentWidth * 0.22
+        ];
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(padding, tableY, contentWidth, tableHeaderHeight);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padding, tableY, contentWidth, tableHeight);
+        ctx.beginPath();
+        ctx.moveTo(padding, tableY + tableHeaderHeight);
+        ctx.lineTo(padding + contentWidth, tableY + tableHeaderHeight);
+        ctx.stroke();
+
+        const headers = [chartLabelsI18n.document, prevLabel, currLabel, chartLabelsI18n.increase, chartLabelsI18n.checkedPct];
+        ctx.fillStyle = '#475569';
+        ctx.font = '700 11.5px "Plus Jakarta Sans", Arial, sans-serif';
+
+        let colX = padding;
+        headers.forEach(function (label, idx) {
+            if (idx === 0) {
+                ctx.textAlign = 'left';
+                ctx.fillText(label, colX + 14, tableY + 23);
+            } else {
+                ctx.textAlign = 'center';
+                ctx.fillText(label, colX + colWidths[idx] / 2, tableY + 23);
+            }
+            colX += colWidths[idx];
+        });
+
+        weeklyData.forEach(function (row, rowIdx) {
+            const ry = tableY + tableHeaderHeight + rowIdx * rowHeight;
+            if (rowIdx < weeklyData.length - 1) {
+                ctx.strokeStyle = '#edf0f4';
+                ctx.beginPath();
+                ctx.moveTo(padding, ry + rowHeight);
+                ctx.lineTo(padding + contentWidth, ry + rowHeight);
+                ctx.stroke();
+            }
+
+            const diff = Number(row.kenaikan);
+            const diffText = diff > 0 ? '+' + diff : String(diff);
+            const checkedText = Number(row.checked_pct || 0).toFixed(2) + '% (' + row.checked_count + '/' + row.total + ')';
+            const cells = [String(row.doc), String(row.prev_val), String(row.curr_val), diffText, checkedText];
+
+            let cx = padding;
+            cells.forEach(function (val, cIdx) {
+                if (cIdx === 0) {
+                    ctx.fillStyle = '#1e293b';
+                    ctx.font = '700 12px "Plus Jakarta Sans", Arial, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(val, cx + 14, ry + 22);
+                } else if (cIdx === 3) {
+                    ctx.fillStyle = diff > 0 ? '#16a34a' : '#64748b';
+                    ctx.font = '700 12px "Plus Jakarta Sans", Arial, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(val, cx + colWidths[cIdx] / 2, ry + 22);
+                } else if (cIdx === 4) {
+                    ctx.fillStyle = '#059669';
+                    ctx.font = '700 11.5px "Plus Jakarta Sans", Arial, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(val, cx + colWidths[cIdx] / 2, ry + 22);
+                } else {
+                    ctx.fillStyle = '#475569';
+                    ctx.font = '500 12px "Plus Jakarta Sans", Arial, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(val, cx + colWidths[cIdx] / 2, ry + 22);
+                }
+                cx += colWidths[cIdx];
+            });
+        });
+
+        ctx.textAlign = 'left';
+        return tableHeight;
+    }
+
     const downloadTableBtn = document.getElementById('downloadTableImageBtn');
     if (downloadTableBtn && weeklyData.length > 0) {
         downloadTableBtn.addEventListener('click', function () {
-            const prevLabel = weeklyData[0].prev_label || '9-Nov-26';
-            const currLabel = weeklyData[0].curr_label || '16-Nov-26';
-
-            const width = 760;
+            const width = 840;
             const padding = 28;
             const contentWidth = width - padding * 2;
             const headerHeight = 52;
-            const tableHeaderHeight = 38;
-            const rowHeight = 36;
-            const tableHeight = tableHeaderHeight + weeklyData.length * rowHeight;
+            const tableHeight = 38 + weeklyData.length * 36;
             const totalHeight = padding + headerHeight + tableHeight + padding;
 
             const scale = 2;
@@ -1032,85 +1294,74 @@ document.addEventListener('DOMContentLoaded', function () {
 
             ctx.fillStyle = '#1e293b';
             ctx.font = '700 17px "Plus Jakarta Sans", Arial, sans-serif';
-            ctx.fillText('Document Compliance Table', padding, padding + 18);
+            ctx.fillText(chartLabelsI18n.docCompliance, padding, padding + 18);
 
             ctx.fillStyle = '#64748b';
             ctx.font = '400 12px "Plus Jakarta Sans", Arial, sans-serif';
-            ctx.fillText('Weekly comparison summary', padding, padding + 36);
+            ctx.fillText(chartLabelsI18n.weeklySubtitle, padding, padding + 36);
 
-            drawRoundedBadge(ctx, '2026 • Weekly Summary', width - padding, padding + 2);
+            const badgeText = (weeklyData[0].prev_label || '-') + ' vs ' + (weeklyData[0].curr_label || '-');
+            drawRoundedBadge(ctx, badgeText, width - padding, padding + 2);
 
-            const tableY = padding + headerHeight;
-            const colWidths = [
-                contentWidth * 0.25,
-                contentWidth * 0.25,
-                contentWidth * 0.25,
-                contentWidth * 0.25
-            ];
-
-            ctx.fillStyle = '#f1f5f9';
-            ctx.fillRect(padding, tableY, contentWidth, tableHeaderHeight);
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.strokeRect(padding, tableY, contentWidth, tableHeight);
-            ctx.beginPath();
-            ctx.moveTo(padding, tableY + tableHeaderHeight);
-            ctx.lineTo(padding + contentWidth, tableY + tableHeaderHeight);
-            ctx.stroke();
-
-            const headers = ['2026', prevLabel, currLabel, 'Increase'];
-            ctx.fillStyle = '#475569';
-            ctx.font = '700 12px "Plus Jakarta Sans", Arial, sans-serif';
-
-            let colX = padding;
-            headers.forEach(function (label, idx) {
-                if (idx === 0) {
-                    ctx.textAlign = 'left';
-                    ctx.fillText(label, colX + 14, tableY + 23);
-                } else {
-                    ctx.textAlign = 'center';
-                    ctx.fillText(label, colX + colWidths[idx] / 2, tableY + 23);
-                }
-                colX += colWidths[idx];
-            });
-
-            weeklyData.forEach(function (row, rowIdx) {
-                const ry = tableY + tableHeaderHeight + rowIdx * rowHeight;
-                if (rowIdx < weeklyData.length - 1) {
-                    ctx.strokeStyle = '#edf0f4';
-                    ctx.beginPath();
-                    ctx.moveTo(padding, ry + rowHeight);
-                    ctx.lineTo(padding + contentWidth, ry + rowHeight);
-                    ctx.stroke();
-                }
-
-                const diff = Number(row.kenaikan);
-                const diffText = diff > 0 ? '+' + diff : String(diff);
-                const cells = [String(row.doc), String(row.prev_val), String(row.curr_val), diffText];
-
-                let cx = padding;
-                cells.forEach(function (val, cIdx) {
-                    if (cIdx === 0) {
-                        ctx.fillStyle = '#1e293b';
-                        ctx.font = '700 12px "Plus Jakarta Sans", Arial, sans-serif';
-                        ctx.textAlign = 'left';
-                        ctx.fillText(val, cx + 14, ry + 22);
-                    } else if (cIdx === 3) {
-                        ctx.fillStyle = diff > 0 ? '#16a34a' : '#64748b';
-                        ctx.font = '700 12px "Plus Jakarta Sans", Arial, sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.fillText(val, cx + colWidths[cIdx] / 2, ry + 22);
-                    } else {
-                        ctx.fillStyle = '#475569';
-                        ctx.font = '500 12px "Plus Jakarta Sans", Arial, sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.fillText(val, cx + colWidths[cIdx] / 2, ry + 22);
-                    }
-                    cx += colWidths[cIdx];
-                });
-            });
+            drawWeeklyTableOnCanvas(ctx, padding, padding + headerHeight, contentWidth);
 
             const link = document.createElement('a');
             link.download = 'document-compliance-table-' + new Date().toISOString().slice(0, 10) + '.png';
+            link.href = exportCanvas.toDataURL('image/png', 1.0);
+            link.click();
+        });
+    }
+
+    const downloadCombinedBtn = document.getElementById('downloadCombinedImageBtn');
+    if (downloadCombinedBtn && documentCanvas && weeklyData.length > 0) {
+        downloadCombinedBtn.addEventListener('click', function () {
+            if (!documentChartInstance || documentCanvas.width === 0 || documentCanvas.height === 0) {
+                return;
+            }
+
+            const width = 960;
+            const padding = 28;
+            const contentWidth = width - padding * 2;
+            const headerHeight = 56;
+            const chartAspect = documentCanvas.height / documentCanvas.width;
+            const chartHeight = Math.round(contentWidth * Math.max(0.34, Math.min(0.55, chartAspect)));
+            const gapBetween = 22;
+            const tableHeight = 38 + weeklyData.length * 36;
+            const totalHeight = padding + headerHeight + chartHeight + gapBetween + tableHeight + padding;
+
+            const scale = 2;
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = width * scale;
+            exportCanvas.height = totalHeight * scale;
+
+            const ctx = exportCanvas.getContext('2d');
+            ctx.scale(scale, scale);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, totalHeight);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(0.5, 0.5, width - 1, totalHeight - 1);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '700 18px "Plus Jakarta Sans", Arial, sans-serif';
+            ctx.fillText(chartLabelsI18n.docCompliance, padding, padding + 20);
+
+            ctx.fillStyle = '#64748b';
+            ctx.font = '400 12px "Plus Jakarta Sans", Arial, sans-serif';
+            ctx.fillText(chartLabelsI18n.weeklySubtitle, padding, padding + 40);
+
+            const badgeText = (weeklyData[0].prev_label || '-') + ' vs ' + (weeklyData[0].curr_label || '-');
+            drawRoundedBadge(ctx, badgeText, width - padding, padding + 4);
+
+            const chartY = padding + headerHeight;
+            ctx.drawImage(documentCanvas, padding, chartY, contentWidth, chartHeight);
+
+            const tableY = chartY + chartHeight + gapBetween;
+            drawWeeklyTableOnCanvas(ctx, padding, tableY, contentWidth);
+
+            const link = document.createElement('a');
+            link.download = 'document-compliance-' + new Date().toISOString().slice(0, 10) + '.png';
             link.href = exportCanvas.toDataURL('image/png', 1.0);
             link.click();
         });

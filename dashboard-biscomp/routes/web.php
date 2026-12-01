@@ -51,6 +51,7 @@ Route::middleware('auth')->group(function () {
     // Akses lihat dashboard, proyek, lead time, dan preview/download dokumen
     Route::middleware('role:ADMIN,UI,AMS,UB,Auditor,Risk,US,UO')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'dashboard'])->name('dashboard');
+        Route::get('/dashboard/document-compliance/export-excel', [DashboardController::class, 'exportDocumentComplianceExcel'])->name('dashboard.document-compliance.excel');
         Route::get('/global-search', [DashboardController::class, 'globalSearch'])->name('global-search');
         Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
         Route::get('/projects/leadtime', [ProjectController::class, 'leadtime'])->name('projects.leadtime');

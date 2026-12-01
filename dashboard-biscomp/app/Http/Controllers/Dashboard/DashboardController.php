@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Models\ProjectPeriod;
 use App\Models\ProjectPeriodDocument;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -72,77 +73,10 @@ class DashboardController extends Controller
 
 
         // ==================================================
-        // 4. QUERY DASAR PROJECT PERIOD
+        // 4. QUERY DASAR PROJECT PERIOD & FILTER
         // ==================================================
 
-        $periodQuery = ProjectPeriod::with([
-            'project',
-            'amsUser',
-            'documents.documentType',
-        ]);
-
-
-        // FILTER TAHUN
-        if ($request->filled('year')) {
-
-            $periodQuery->where(
-                'year_entered',
-                $request->year
-            );
-
-        }
-
-
-        // ==================================================
-        // 5. GLOBAL SEARCH
-        // ==================================================
-
-        if ($request->filled('search')) {
-
-            $search = trim($request->search);
-
-            $periodQuery->where(function ($query) use ($search) {
-
-                $query->where('year_entered', 'like', "%{$search}%")
-                    ->orWhere('period_number', 'like', "%{$search}%");
-
-                // Informasi project
-                $query->orWhereHas('project', function ($project) use ($search) {
-
-                    $project->where('project_code', 'like', "%{$search}%")
-                        ->orWhere('customer_name', 'like', "%{$search}%")
-                        ->orWhere('group_name', 'like', "%{$search}%");
-
-                });
-
-                // AMS
-                $query->orWhereHas('amsUser', function ($ams) use ($search) {
-
-                    $ams->where('name', 'like', "%{$search}%");
-
-                });
-
-                // Tanggal
-                $query->orWhere('start_date', 'like', "%{$search}%")
-                    ->orWhere('end_date', 'like', "%{$search}%");
-
-                // Dokumen dan status
-                $query->orWhereHas('documents', function ($document) use ($search) {
-
-                    $document->where('status', 'like', "%{$search}%")
-
-                        ->orWhereHas('documentType', function ($type) use ($search) {
-
-                            $type->where('code', 'like', "%{$search}%")
-                                ->orWhere('name', 'like', "%{$search}%");
-
-                        });
-
-                });
-
-            });
-
-        }
+        $periodQuery = $this->buildFilteredPeriodQuery($request);
 
 
         // ==================================================
@@ -384,6 +318,10 @@ class DashboardController extends Controller
                 'url' => route('projects.show', $item->project_id),
             ])->values());
 
+        // Perbandingan mingguan REAL dari database: dokumen terupload minggu sebelumnya vs minggu ini
+        // serta persentase GI, PI, PA, RR yang sudah checked (verified).
+        $weeklyComparison = $this->buildWeeklyComparison($periodIds, $totalProjects);
+
 
         // ==================================================
         // 9. TAB INCOMPLETE DATA
@@ -464,7 +402,7 @@ class DashboardController extends Controller
         // Top 10 periode dengan persentase kepatuhan terendah dari SELURUH data (bukan hanya halaman aktif pagination)
         $mandatoryDocCount = count($documentCodes);
 
-        $lowestCompliancePeriods = (clone $periodQuery)
+        $allPeriodsWithCompliance = (clone $periodQuery)
             ->get()
             ->map(function ($period) use ($documentCodes, $mandatoryDocCount) {
                 $verified = $period->documents
@@ -494,8 +432,33 @@ class DashboardController extends Controller
 
                 return ($a->period_number ?? 0) <=> ($b->period_number ?? 0);
             })
+            ->values();
+
+        $lowestCompliancePeriods = $allPeriodsWithCompliance
             ->take(10)
             ->values();
+
+        // Daftar seluruh proyek/periode dikelompokkan per AMS (untuk modal klik nama AMS)
+        $projectsByAms = $allPeriodsWithCompliance
+            ->groupBy(function ($period) {
+                return $period->ams_user_id ? (string) $period->ams_user_id : 'unassigned';
+            })
+            ->map(function ($items) {
+                return $items->map(function ($period) {
+                    return [
+                        'project_id' => $period->project_id,
+                        'project_code' => $period->project?->project_code ?? '-',
+                        'customer_name' => $period->project?->customer_name ?? '-',
+                        'group_name' => $period->project?->group_name ?? '-',
+                        'period_number' => $period->period_number,
+                        'year_entered' => $period->year_entered ?? '-',
+                        'verified' => (int) ($period->compliance_verified_count ?? 0),
+                        'total' => (int) ($period->compliance_total_count ?? 7),
+                        'percentage' => (int) ($period->compliance_percentage ?? 0),
+                        'detail_url' => route('projects.show', $period->project_id),
+                    ];
+                })->values();
+            });
 
 
         // ==================================================
@@ -565,11 +528,13 @@ class DashboardController extends Controller
             'documentChart',
             'verifiedDocumentsByType',
             'pendingDocumentsByType',
+            'weeklyComparison',
 
             // Tab Incomplete
             'amsIncompleteSummary',
             'incompletePeriods',
             'lowestCompliancePeriods',
+            'projectsByAms',
 
             // Tab Monitoring
             'periods',
@@ -681,5 +646,344 @@ class DashboardController extends Controller
         return response()->json([
             'items' => array_slice($items, 0, 12),
         ]);
+    }
+
+    // ==================================================
+    // 14. EXPORT DOCUMENT COMPLIANCE TO EXCEL (.XLSX)
+    // ==================================================
+    public function exportDocumentComplianceExcel(Request $request)
+    {
+        $periodQuery = $this->buildFilteredPeriodQuery($request);
+        $periodIds = (clone $periodQuery)->select('project_periods.id');
+        $totalProjects = (clone $periodQuery)->distinct('project_id')->count('project_id');
+        $weeklyComparison = $this->buildWeeklyComparison($periodIds, $totalProjects);
+
+        $yearFilter = $request->filled('year') ? (string) $request->year : __('All Years');
+        $filename = 'document-compliance-' . now()->format('Y-m-d') . '.xlsx';
+        $tmpPath = $this->generateDocumentComplianceXlsx($weeklyComparison, $yearFilter);
+
+        return response()->download($tmpPath, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    private function buildFilteredPeriodQuery(Request $request)
+    {
+        $periodQuery = ProjectPeriod::with([
+            'project',
+            'amsUser',
+            'documents.documentType',
+        ]);
+
+        if ($request->filled('year')) {
+            $periodQuery->where('year_entered', $request->year);
+        }
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+
+            $periodQuery->where(function ($query) use ($search) {
+                $query->where('year_entered', 'like', "%{$search}%")
+                    ->orWhere('period_number', 'like', "%{$search}%")
+                    ->orWhereHas('project', function ($project) use ($search) {
+                        $project->where('project_code', 'like', "%{$search}%")
+                            ->orWhere('customer_name', 'like', "%{$search}%")
+                            ->orWhere('group_name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('amsUser', function ($ams) use ($search) {
+                        $ams->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhere('start_date', 'like', "%{$search}%")
+                    ->orWhere('end_date', 'like', "%{$search}%")
+                    ->orWhereHas('documents', function ($document) use ($search) {
+                        $document->where('status', 'like', "%{$search}%")
+                            ->orWhereHas('documentType', function ($type) use ($search) {
+                                $type->where('code', 'like', "%{$search}%")
+                                    ->orWhere('name', 'like', "%{$search}%");
+                            });
+                    });
+            });
+        }
+
+        return $periodQuery;
+    }
+
+    private function buildWeeklyComparison($periodIds, int $totalProjects)
+    {
+        $coreDocOrder = ['GI', 'PI', 'PA', 'RR'];
+        $currWeekDate = Carbon::now();
+        $prevWeekEnd = $currWeekDate->copy()->subWeek()->endOfDay();
+        $prevWeekLabel = $prevWeekEnd->translatedFormat('d M Y');
+        $currWeekLabel = $currWeekDate->translatedFormat('d M Y');
+
+        $coreDocRows = DB::table('project_period_documents as ppd')
+            ->join('document_types as dt', 'dt.id', '=', 'ppd.document_type_id')
+            ->leftJoin('document_evidences as de', 'de.id', '=', 'ppd.current_evidence_id')
+            ->whereIn('ppd.project_period_id', $periodIds)
+            ->whereIn('dt.code', $coreDocOrder)
+            ->select(
+                DB::raw('UPPER(dt.code) as doc_code'),
+                'ppd.status',
+                'ppd.completed_at',
+                'ppd.created_at',
+                'ppd.updated_at',
+                'de.uploaded_at'
+            )
+            ->get()
+            ->groupBy('doc_code');
+
+        return collect($coreDocOrder)->map(function (string $docCode) use ($coreDocRows, $prevWeekEnd, $prevWeekLabel, $currWeekLabel, $totalProjects) {
+            $items = $coreDocRows->get($docCode, collect());
+            $totalCount = $items->count();
+            $verifiedCount = 0;
+            $prevUploaded = 0;
+            $currUploaded = 0;
+
+            foreach ($items as $item) {
+                if ($item->status === 'verified') {
+                    $verifiedCount++;
+                }
+
+                $isUploaded = ($item->status !== 'not_uploaded')
+                    || !empty($item->completed_at)
+                    || !empty($item->uploaded_at);
+
+                if (!$isUploaded) {
+                    continue;
+                }
+
+                $currUploaded++;
+
+                $uploadTimestamp = !empty($item->uploaded_at)
+                    ? Carbon::parse($item->uploaded_at)
+                    : (!empty($item->completed_at)
+                        ? Carbon::parse($item->completed_at)->endOfDay()
+                        : Carbon::parse($item->updated_at ?? $item->created_at));
+
+                if ($uploadTimestamp->lte($prevWeekEnd)) {
+                    $prevUploaded++;
+                }
+            }
+
+            $checkedPct = $totalCount > 0
+                ? round(($verifiedCount / $totalCount) * 100, 2)
+                : 0.0;
+
+            return [
+                'doc' => $docCode,
+                'prev_label' => $prevWeekLabel,
+                'curr_label' => $currWeekLabel,
+                'prev_val' => $prevUploaded,
+                'curr_val' => $currUploaded,
+                'kenaikan' => $currUploaded - $prevUploaded,
+                'total' => $totalCount,
+                'total_projects' => $totalProjects,
+                'checked_count' => $verifiedCount,
+                'checked_pct' => $checkedPct,
+            ];
+        })->values();
+    }
+
+    private function generateDocumentComplianceXlsx($weeklyComparison, string $yearFilter): string
+    {
+        $rows = collect($weeklyComparison)->values();
+        $first = $rows->first();
+        $prevLabel = $first['prev_label'] ?? __('Last Week');
+        $currLabel = $first['curr_label'] ?? __('This Week');
+        $totalProjects = (int) ($first['total_projects'] ?? 0);
+
+        $xmlEsc = static fn (string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+
+        $inlineCell = static function (string $ref, string $value, int $style) use ($xmlEsc): string {
+            return '<c r="' . $ref . '" t="inlineStr" s="' . $style . '"><is><t>' . $xmlEsc($value) . '</t></is></c>';
+        };
+
+        $numCell = static function (string $ref, float|int $value, int $style): string {
+            return '<c r="' . $ref . '" s="' . $style . '"><v>' . $value . '</v></c>';
+        };
+
+        $title = __('Document Compliance') . ' — ' . __('Weekly Uploaded Comparison');
+        $meta = __('Year') . ': ' . $yearFilter
+            . ' | ' . $prevLabel . ' vs ' . $currLabel
+            . ' | ' . now()->format('d M Y H:i');
+
+        $sheetRowsXml = '';
+        $sheetRowsXml .= '<row r="1" ht="24" customHeight="1">' . $inlineCell('A1', $title, 1) . '</row>';
+        $sheetRowsXml .= '<row r="2" ht="18" customHeight="1">' . $inlineCell('A2', $meta, 2) . '</row>';
+        $sheetRowsXml .= '<row r="3" ht="10" customHeight="1"/>';
+
+        $headers = [
+            'A' => [__('Document'), 3],
+            'B' => [__('Last Week') . ' (' . $prevLabel . ')', 4],
+            'C' => [__('This Week') . ' (' . $currLabel . ')', 4],
+            'D' => [__('Increase'), 4],
+            'E' => [__('Total Projects'), 4],
+            'F' => [__('Checked'), 4],
+            'G' => [__('Total Documents'), 4],
+            'H' => [__('Checked (%)'), 4],
+        ];
+
+        $headerXml = '<row r="4" ht="24" customHeight="1">';
+        foreach ($headers as $col => [$label, $style]) {
+            $headerXml .= $inlineCell($col . '4', $label, $style);
+        }
+        $headerXml .= '</row>';
+        $sheetRowsXml .= $headerXml;
+
+        $rowNum = 5;
+        $sumPrev = 0;
+        $sumCurr = 0;
+        $sumIncrease = 0;
+        $sumChecked = 0;
+        $sumTotal = 0;
+        $sumPct = 0.0;
+
+        foreach ($rows as $row) {
+            $prevVal = (int) ($row['prev_val'] ?? 0);
+            $currVal = (int) ($row['curr_val'] ?? 0);
+            $incVal = (int) ($row['kenaikan'] ?? ($currVal - $prevVal));
+            $projVal = (int) ($row['total_projects'] ?? $totalProjects);
+            $checkedVal = (int) ($row['checked_count'] ?? 0);
+            $totalVal = (int) ($row['total'] ?? 0);
+            $pctRatio = round(((float) ($row['checked_pct'] ?? 0)) / 100, 6);
+
+            $sumPrev += $prevVal;
+            $sumCurr += $currVal;
+            $sumIncrease += $incVal;
+            $sumChecked += $checkedVal;
+            $sumTotal += $totalVal;
+            $sumPct += (float) ($row['checked_pct'] ?? 0);
+
+            $sheetRowsXml .= '<row r="' . $rowNum . '" ht="20" customHeight="1">'
+                . $inlineCell('A' . $rowNum, (string) ($row['doc'] ?? '-'), 5)
+                . $numCell('B' . $rowNum, $prevVal, 6)
+                . $numCell('C' . $rowNum, $currVal, 6)
+                . $numCell('D' . $rowNum, $incVal, $incVal > 0 ? 7 : 6)
+                . $numCell('E' . $rowNum, $projVal, 6)
+                . $numCell('F' . $rowNum, $checkedVal, 6)
+                . $numCell('G' . $rowNum, $totalVal, 6)
+                . $numCell('H' . $rowNum, $pctRatio, 8)
+                . '</row>';
+
+            $rowNum++;
+        }
+
+        $avgPctRatio = $rows->count() > 0 ? round(($sumPct / $rows->count()) / 100, 6) : 0;
+        $sheetRowsXml .= '<row r="' . $rowNum . '" ht="22" customHeight="1">'
+            . $inlineCell('A' . $rowNum, __('Total / Average'), 9)
+            . $numCell('B' . $rowNum, $sumPrev, 10)
+            . $numCell('C' . $rowNum, $sumCurr, 10)
+            . $numCell('D' . $rowNum, $sumIncrease, 10)
+            . $numCell('E' . $rowNum, $totalProjects, 10)
+            . $numCell('F' . $rowNum, $sumChecked, 10)
+            . $numCell('G' . $rowNum, $sumTotal, 10)
+            . $numCell('H' . $rowNum, $avgPctRatio, 11)
+            . '</row>';
+
+        $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<cols>'
+            . '<col min="1" max="1" width="18" customWidth="1"/>'
+            . '<col min="2" max="3" width="24" customWidth="1"/>'
+            . '<col min="4" max="4" width="14" customWidth="1"/>'
+            . '<col min="5" max="7" width="17" customWidth="1"/>'
+            . '<col min="8" max="8" width="16" customWidth="1"/>'
+            . '</cols>'
+            . '<sheetData>' . $sheetRowsXml . '</sheetData>'
+            . '<mergeCells count="2">'
+            . '<mergeCell ref="A1:H1"/>'
+            . '<mergeCell ref="A2:H2"/>'
+            . '</mergeCells>'
+            . '</worksheet>';
+
+        $stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<numFmts count="1">'
+            . '<numFmt numFmtId="164" formatCode="+#,##0;-#,##0;0"/>'
+            . '</numFmts>'
+            . '<fonts count="6">'
+            . '<font><sz val="11"/><color rgb="FF1E293B"/><name val="Calibri"/></font>'
+            . '<font><b/><sz val="14"/><color rgb="FF0F172A"/><name val="Calibri"/></font>'
+            . '<font><sz val="10"/><color rgb="FF64748B"/><name val="Calibri"/></font>'
+            . '<font><b/><sz val="11"/><color rgb="FF1E293B"/><name val="Calibri"/></font>'
+            . '<font><b/><sz val="11"/><color rgb="FF15803D"/><name val="Calibri"/></font>'
+            . '<font><b/><sz val="11"/><color rgb="FF059669"/><name val="Calibri"/></font>'
+            . '</fonts>'
+            . '<fills count="4">'
+            . '<fill><patternFill patternType="none"/></fill>'
+            . '<fill><patternFill patternType="gray125"/></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFDBEAFE"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/><bgColor indexed="64"/></patternFill></fill>'
+            . '</fills>'
+            . '<borders count="2">'
+            . '<border><left/><right/><top/><bottom/><diagonal/></border>'
+            . '<border>'
+            . '<left style="thin"><color rgb="FFCBD5E1"/></left>'
+            . '<right style="thin"><color rgb="FFCBD5E1"/></right>'
+            . '<top style="thin"><color rgb="FFCBD5E1"/></top>'
+            . '<bottom style="thin"><color rgb="FFCBD5E1"/></bottom>'
+            . '<diagonal/>'
+            . '</border>'
+            . '</borders>'
+            . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            . '<cellXfs count="12">'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+            . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+            . '<xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="164" fontId="4" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="10" fontId="5" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+            . '<xf numFmtId="3" fontId="3" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="10" fontId="5" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '</cellXfs>'
+            . '</styleSheet>';
+
+        $contentTypesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            . '<Default Extension="xml" ContentType="application/xml"/>'
+            . '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+            . '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            . '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+            . '</Types>';
+
+        $rootRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            . '</Relationships>';
+
+        $workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<sheets><sheet name="Document Compliance" sheetId="1" r:id="rId1"/></sheets>'
+            . '</workbook>';
+
+        $workbookRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+            . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+            . '</Relationships>';
+
+        $tmpBase = tempnam(sys_get_temp_dir(), 'biscomp_xlsx_');
+        $tmpPath = $tmpBase . '.xlsx';
+        @unlink($tmpBase);
+
+        $zip = new \ZipArchive();
+        if ($zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            abort(500, 'Failed to generate Excel file.');
+        }
+
+        $zip->addFromString('[Content_Types].xml', $contentTypesXml);
+        $zip->addFromString('_rels/.rels', $rootRelsXml);
+        $zip->addFromString('xl/workbook.xml', $workbookXml);
+        $zip->addFromString('xl/_rels/workbook.xml.rels', $workbookRelsXml);
+        $zip->addFromString('xl/styles.xml', $stylesXml);
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+        $zip->close();
+
+        return $tmpPath;
     }
 }

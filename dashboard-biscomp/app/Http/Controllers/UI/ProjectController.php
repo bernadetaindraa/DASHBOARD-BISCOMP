@@ -129,7 +129,7 @@ class ProjectController extends Controller
         return $evidence;
     }
 
-    // Menampilkan daftar proyek
+    // Menampilkan daftar proyek (format tabel monitoring lengkap dengan filter)
     public function index(Request $request)
     {
         $allowedPerPage = [10, 15, 25, 50, 100];
@@ -138,26 +138,99 @@ class ProjectController extends Controller
             $perPage = 15;
         }
 
-        $query = Project::withCount('periods');
+        $query = ProjectPeriod::with([
+            'project',
+            'amsUser',
+            'documents.documentType',
+        ]);
 
         if ($request->filled('search')) {
-            $search = trim($request->search);
+            $search = trim((string) $request->search);
             $query->where(function ($q) use ($search) {
-                $q->where('project_code', 'like', "%{$search}%")
-                    ->orWhere('customer_name', 'like', "%{$search}%")
-                    ->orWhere('group_name', 'like', "%{$search}%");
+                $q->where('year_entered', 'like', "%{$search}%")
+                    ->orWhere('period_number', 'like', "%{$search}%")
+                    ->orWhereHas('project', function ($project) use ($search) {
+                        $project->where('project_code', 'like', "%{$search}%")
+                            ->orWhere('customer_name', 'like', "%{$search}%")
+                            ->orWhere('group_name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('amsUser', function ($ams) use ($search) {
+                        $ams->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhere('start_date', 'like', "%{$search}%")
+                    ->orWhere('end_date', 'like', "%{$search}%");
             });
         }
 
-        $projects = $query
+        if ($request->filled('year')) {
+            $query->where('year_entered', $request->year);
+        }
+
+        if ($request->filled('group')) {
+            $group = trim((string) $request->group);
+            $query->whereHas('project', function ($project) use ($group) {
+                $project->where('group_name', $group);
+            });
+        }
+
+        if ($request->filled('ams_user_id')) {
+            if ($request->ams_user_id === 'unassigned') {
+                $query->whereNull('ams_user_id');
+            } else {
+                $query->where('ams_user_id', (int) $request->ams_user_id);
+            }
+        }
+
+        if ($request->filled('compliance')) {
+            $verifiedSubquery = "(
+                SELECT COUNT(*)
+                FROM project_period_documents ppd
+                INNER JOIN document_types dt ON dt.id = ppd.document_type_id
+                WHERE ppd.project_period_id = project_periods.id
+                  AND ppd.status = 'verified'
+                  AND UPPER(dt.code) IN ('PROPOSAL','GI','RR','PA','PI','KONTRAK','BOQ')
+            )";
+
+            if ($request->compliance === 'complete') {
+                $query->whereRaw("{$verifiedSubquery} >= 7");
+            } elseif ($request->compliance === 'incomplete') {
+                $query->whereRaw("{$verifiedSubquery} < 7");
+            }
+        }
+
+        $periods = $query
             ->latest()
             ->paginate($perPage)
             ->withQueryString();
 
+        $years = ProjectPeriod::whereNotNull('year_entered')
+            ->distinct()
+            ->orderByDesc('year_entered')
+            ->pluck('year_entered');
+
+        $groups = Project::whereNotNull('group_name')
+            ->where('group_name', '!=', '')
+            ->distinct()
+            ->orderBy('group_name')
+            ->pluck('group_name');
+
+        $amsUsers = User::whereIn(
+            'id',
+            ProjectPeriod::whereNotNull('ams_user_id')->distinct()->pluck('ams_user_id')
+        )->orderBy('name')->get(['id', 'name']);
+
+        $activeFilterCount = collect(['year', 'group', 'ams_user_id', 'compliance'])
+            ->filter(fn ($key) => $request->filled($key))
+            ->count();
+
         $permissions = $this->getPermissions();
 
         return view('projects.index', compact(
-            'projects',
+            'periods',
+            'years',
+            'groups',
+            'amsUsers',
+            'activeFilterCount',
             'permissions',
             'perPage'
         ));

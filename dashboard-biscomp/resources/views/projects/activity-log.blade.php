@@ -1,6 +1,19 @@
 @extends('layouts.app')
 
 @section('title', $isGlobal ? __('Activity Log') : __('Activity Log') . ' - ' . $project->project_code)
+
+@section('breadcrumb')
+    <a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a>
+    <i class="bi bi-chevron-right crumb-sep"></i>
+    <a href="{{ route('projects.index') }}">{{ __('Projects') }}</a>
+    @if(!$isGlobal && $project)
+        <i class="bi bi-chevron-right crumb-sep"></i>
+        <a href="{{ route('projects.show', $project) }}">{{ $project->project_code }}</a>
+    @endif
+    <i class="bi bi-chevron-right crumb-sep"></i>
+    <span class="crumb-current">{{ __('Activity Log') }}</span>
+@endsection
+
 @section('heading', $isGlobal ? __('Activity Log') : __('Project Activity Log'))
 
 @section('header-actions')

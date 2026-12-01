@@ -49,6 +49,40 @@
 </div> -->
 
 
+<style>
+    .incomplete-code-link {
+        color: var(--brand-blue, #0052B4);
+        text-decoration: none;
+        font-weight: 700;
+        transition: color 0.15s ease;
+    }
+
+    .incomplete-code-link:hover {
+        color: #003b82;
+        text-decoration: underline;
+    }
+
+    .incomplete-ams-link {
+        background: transparent;
+        border: none;
+        padding: 0;
+        margin: 0;
+        color: #1e293b;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: color 0.15s ease;
+    }
+
+    .incomplete-ams-link:hover {
+        color: var(--brand-blue, #0052B4);
+        text-decoration: underline;
+    }
+</style>
+
 {{-- ==========================================
      SUMMARY STATISTICS CARDS
 ========================================== --}}
@@ -189,6 +223,7 @@
                         @forelse($amsIncompleteSummary ?? [] as $row)
                             @php
                                 $amsName = $row->amsUser ? $row->amsUser->name : __('Unassigned AMS');
+                                $amsKey = $row->ams_user_id ? (string) $row->ams_user_id : 'unassigned';
                             @endphp
                             <tr>
                                 <td>
@@ -196,7 +231,15 @@
                                         <div class="avatar-initials" style="width: 28px; height: 28px; font-size: 0.75rem; background: #475569; color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">
                                             {{ strtoupper(substr($amsName, 0, 2)) }}
                                         </div>
-                                        <span class="fw-semibold text-dark">{{ $amsName }}</span>
+                                        <button type="button"
+                                                class="incomplete-ams-link js-open-ams-projects-modal"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#amsProjectsModal"
+                                                data-ams-key="{{ $amsKey }}"
+                                                data-ams-name="{{ $amsName }}"
+                                                title="{{ __('View all projects for this AMS') }}">
+                                            <span>{{ $amsName }}</span>
+                                        </button>
                                     </div>
                                 </td>
                                 <td class="text-center">
@@ -219,7 +262,7 @@
         </div>
     </div>
 
-    {{-- KANAN: 10 PROJECT DENGAN PERSENTASE KEPATUHAN TERENDAH --}}
+    {{-- BAWAH: 10 PROJECT DENGAN PERSENTASE KEPATUHAN TERENDAH --}}
     <div class="col-xl-12">
         <div class="content-card p-3">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -237,7 +280,6 @@
                             <th class="py-2">{{ __('Project Code / Customer') }}</th>
                             <th class="py-2">{{ __('AMS') }}</th>
                             <th class="text-center py-2">{{ __('Compliance') }}</th>
-                            <th class="text-center py-2">{{ __('Action') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -248,28 +290,39 @@
                                 $total = $period->compliance_total_count ?? 7;
                                 $percentage = $period->compliance_percentage
                                     ?? ($total > 0 ? round(($verified / $total) * 100) : 0);
+                                $amsKey = $period->ams_user_id ? (string) $period->ams_user_id : 'unassigned';
+                                $amsName = $period->amsUser->name ?? __('Unassigned AMS');
                             @endphp
                             <tr>
                                 <td>
-                                    <span class="fw-bold text-dark">{{ $period->project->project_code ?? '-' }}</span>
+                                    <a href="{{ route('projects.show', $period->project_id) }}"
+                                       class="incomplete-code-link"
+                                       title="{{ __('View project detail') }}">
+                                        {{ $period->project->project_code ?? '-' }}
+                                    </a>
                                     <div class="text-muted" style="font-size: 8.5pt;">{{ $period->project->customer_name ?? '-' }} ({{ __('Period') }} {{ $period->period_number }})</div>
                                 </td>
-                                <td>{{ $period->amsUser->name ?? '-' }}</td>
+                                <td>
+                                    <button type="button"
+                                            class="incomplete-ams-link js-open-ams-projects-modal"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#amsProjectsModal"
+                                            data-ams-key="{{ $amsKey }}"
+                                            data-ams-name="{{ $amsName }}"
+                                            title="{{ __('View all projects for this AMS') }}">
+                                        <span>{{ $amsName }}</span>
+                                    </button>
+                                </td>
                                 <td class="text-center">
                                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 fw-bold" style="font-size: 9pt;">
                                         {{ $percentage }}%
                                     </span>
                                     <div class="text-muted mt-1" style="font-size: 8pt;">{{ $verified }}/{{ $total }} {{ __('docs') }}</div>
                                 </td>
-                                <td class="text-center">
-                                    <a href="{{ route('projects.show', $period->project_id) }}" class="btn btn-sm btn-primary">
-                                        {{ __('Detail') }}
-                                    </a>
-                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="text-center text-muted py-3">
+                                <td colspan="3" class="text-center text-muted py-3">
                                     <i class="bi bi-check-circle text-success fs-5 d-block mb-1"></i>
                                     {{ __('No projects found.') }}
                                 </td>
@@ -282,3 +335,152 @@
     </div>
 
 </div>
+
+{{-- MODAL: DAFTAR PROJECT PER AMS --}}
+<div class="modal fade" id="amsProjectsModal" tabindex="-1" aria-labelledby="amsProjectsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-bottom py-3 px-4" style="background: #F8FAFC;">
+                <div>
+                    <h6 class="modal-title fw-bold mb-0" id="amsProjectsModalLabel" style="color: var(--brand-navy, #1E2229); font-size: 14px;">
+                        {{ __('Projects by AMS') }}
+                    </h6>
+                    <small class="text-muted" id="amsProjectsModalSubtitle" style="font-size: 11.5px;">-</small>
+                </div>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="input-group input-group-sm mb-3">
+                    <span class="input-group-text bg-white text-secondary">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" id="amsProjectsModalSearch" class="form-control" placeholder="{{ __('Search project code or customer...') }}">
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 12px;">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 45px;">{{ __('No') }}</th>
+                                <th>{{ __('Project Code') }}</th>
+                                <th>{{ __('Customer') }}</th>
+                                <th class="text-center">{{ __('Period') }}</th>
+                                <th class="text-center">{{ __('Year') }}</th>
+                                <th class="text-center">{{ __('Compliance') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="amsProjectsModalTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer border-top py-2 px-4">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ __('Close') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const projectsByAmsMap = @json($projectsByAms ?? []);
+    const amsModalTitle = document.getElementById('amsProjectsModalLabel');
+    const amsModalSubtitle = document.getElementById('amsProjectsModalSubtitle');
+    const amsModalSearch = document.getElementById('amsProjectsModalSearch');
+    const amsModalBody = document.getElementById('amsProjectsModalTableBody');
+
+    const amsModalI18n = {
+        titlePrefix: @json(__('Projects by AMS')),
+        projects: @json(__('Projects')),
+        incomplete: @json(__('Incomplete')),
+        complete: @json(__('Complete')),
+        docs: @json(__('docs')),
+        empty: @json(__('No projects found for this AMS.')),
+        viewDetail: @json(__('View project detail')),
+    };
+
+    let activeAmsProjects = [];
+
+    function escapeAmsHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text == null ? '' : String(text);
+        return div.innerHTML;
+    }
+
+    function renderAmsProjectsTable(filterText) {
+        if (!amsModalBody) return;
+
+        const keyword = String(filterText || '').trim().toLowerCase();
+        const filtered = activeAmsProjects.filter(function (item) {
+            if (!keyword) return true;
+            const hay = [
+                item.project_code,
+                item.customer_name,
+                item.group_name,
+                item.year_entered,
+                'p' + item.period_number
+            ].join(' ').toLowerCase();
+            return hay.includes(keyword);
+        });
+
+        if (!filtered.length) {
+            amsModalBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">' + escapeAmsHtml(amsModalI18n.empty) + '</td></tr>';
+            return;
+        }
+
+        amsModalBody.innerHTML = filtered.map(function (item, index) {
+            const pct = Number(item.percentage || 0);
+            let badgeClass = 'bg-danger-subtle text-danger border-danger-subtle';
+            if (pct >= 100) {
+                badgeClass = 'bg-success-subtle text-success border-success-subtle';
+            } else if (pct >= 50) {
+                badgeClass = 'bg-warning-subtle text-warning border-warning-subtle';
+            }
+
+            return '<tr>' +
+                '<td class="text-muted">' + (index + 1) + '</td>' +
+                '<td><a href="' + escapeAmsHtml(item.detail_url) + '" class="incomplete-code-link" title="' + escapeAmsHtml(amsModalI18n.viewDetail) + '">' + escapeAmsHtml(item.project_code) + '</a></td>' +
+                '<td>' + escapeAmsHtml(item.customer_name) + '</td>' +
+                '<td class="text-center">P' + escapeAmsHtml(item.period_number) + '</td>' +
+                '<td class="text-center">' + escapeAmsHtml(item.year_entered) + '</td>' +
+                '<td class="text-center">' +
+                    '<span class="badge border px-2 py-1 fw-bold ' + badgeClass + '">' + pct + '%</span>' +
+                    '<div class="text-muted" style="font-size: 10.5px;">' + escapeAmsHtml(item.verified) + '/' + escapeAmsHtml(item.total) + ' ' + escapeAmsHtml(amsModalI18n.docs) + '</div>' +
+                '</td>' +
+            '</tr>';
+        }).join('');
+    }
+
+    document.querySelectorAll('.js-open-ams-projects-modal').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const amsKey = this.getAttribute('data-ams-key') || 'unassigned';
+            const amsName = this.getAttribute('data-ams-name') || '-';
+            const rows = Array.isArray(projectsByAmsMap[amsKey]) ? projectsByAmsMap[amsKey] : [];
+
+            activeAmsProjects = rows;
+
+            const totalCount = rows.length;
+            const completeCount = rows.filter(function (r) { return Number(r.percentage || 0) >= 100; }).length;
+            const incompleteCount = totalCount - completeCount;
+
+            if (amsModalTitle) {
+                amsModalTitle.textContent = amsModalI18n.titlePrefix + ' — ' + amsName;
+            }
+            if (amsModalSubtitle) {
+                amsModalSubtitle.textContent = totalCount + ' ' + amsModalI18n.projects + ' • ' + incompleteCount + ' ' + amsModalI18n.incomplete + ' • ' + completeCount + ' ' + amsModalI18n.complete;
+            }
+            if (amsModalSearch) {
+                amsModalSearch.value = '';
+            }
+
+            renderAmsProjectsTable('');
+        });
+    });
+
+    if (amsModalSearch) {
+        amsModalSearch.addEventListener('input', function () {
+            renderAmsProjectsTable(this.value);
+        });
+    }
+});
+</script>
+@endpush

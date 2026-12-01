@@ -1,6 +1,13 @@
 @extends('layouts.app')
 
 @section('title', __('Document Verification'))
+
+@section('breadcrumb')
+    <a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a>
+    <i class="bi bi-chevron-right crumb-sep"></i>
+    <span class="crumb-current">{{ __('Verification') }}</span>
+@endsection
+
 @section('heading', __('Document Verification'))
 
 @section('header-actions')
@@ -331,26 +338,69 @@
         overflow: hidden;
     }
 
-    .vf-decision-option {
+    /* THREE-DOTS ACTION MENU */
+    .detail-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border: none;
+        border-radius: 5px;
+        background: transparent;
+        color: #475569;
+        font-size: 15px;
+        cursor: pointer;
+    }
+
+    .detail-button:hover {
+        background: #f1f5f9;
+        color: #1e293b;
+    }
+
+    .action-menu {
+        min-width: 155px;
+        padding: 5px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    .action-menu .dropdown-item {
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 10px 12px;
-        border: 1px solid #dbe3ed;
+        padding: 7px 10px;
+        border-radius: 5px;
+        color: #334155;
+        font-size: 12px;
+    }
+
+    .action-menu .dropdown-item:hover {
+        background: #f1f5f9;
+        color: #1e293b;
+    }
+
+    .vf-confirm-banner {
         border-radius: 8px;
-        cursor: pointer;
-        background: #ffffff;
-        transition: border-color 0.15s ease, background-color 0.15s ease;
+        padding: 12px 14px;
+        font-size: 12px;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
     }
 
-    .vf-decision-option:has(input[value="verified"]:checked) {
-        border-color: #16a34a;
+    .vf-confirm-banner.is-verify {
         background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        color: #166534;
     }
 
-    .vf-decision-option:has(input[value="rejected"]:checked) {
-        border-color: #dc2626;
+    .vf-confirm-banner.is-reject {
         background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #991b1b;
     }
 
     .monitoring-pagination {
@@ -475,7 +525,7 @@
                         <th style="min-width: 190px;">{{ __('File & Uploader') }}</th>
                         <th style="width: 135px;">{{ __('Upload Date') }}</th>
                         <th style="width: 145px;">{{ __('Status') }}</th>
-                        <th style="width: 115px;" class="text-center">{{ __('Action') }}</th>
+                        <th style="width: 68px;" class="text-center">{{ __('Action') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -558,37 +608,94 @@
                             </td>
 
                             <td class="text-center">
-                                <button type="button"
-                                        class="btn btn-sm {{ $document->status === 'pending' ? 'btn-primary' : 'btn-secondary' }} js-open-review-modal"
-                                        data-doc-id="{{ $document->id }}"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#reviewVerifyModal"
-                                        data-verify-url="{{ route('projects.documents.verify', [$project, $document]) }}"
-                                        data-project-url="{{ route('projects.show', $project) }}"
-                                        data-project-code="{{ $project->project_code }}"
-                                        data-customer-name="{{ $project->customer_name }}"
-                                        data-period-label="Period {{ $period->period_number }} ({{ $period->year_entered }})"
-                                        data-doc-name="{{ $docType->name ?? '-' }}"
-                                        data-doc-unit="{{ $unitCode ?: '-' }}"
-                                        data-current-status="{{ $document->status }}"
-                                        data-status-label="{{ $statusLabel }}"
-                                        data-status-class="{{ $statusClass }}"
-                                        data-uploader="{{ $uploaderName }}"
-                                        data-uploaded-at="{{ $uploadedAt ? $uploadedAt->format('d M Y, H:i') : '-' }}"
-                                        data-has-file="{{ $hasFile ? '1' : '0' }}"
-                                        data-file-name="{{ $fileName }}"
-                                        data-file-size="{{ $formatFileSize($evidence?->file_size) }}"
-                                        data-file-mime="{{ $evidence?->mime_type ?? ($evidence?->external_url ? 'External URL' : '-') }}"
-                                        data-preview-url="{{ $previewUrl }}"
-                                        data-download-url="{{ $downloadUrl }}"
-                                        data-is-external="{{ ($evidence && !empty($evidence->external_url) && empty($evidence->file_path)) ? '1' : '0' }}"
-                                        data-external-url="{{ $evidence?->external_url ?? '' }}"
-                                        data-latest-note="{{ $latestNote ?? '' }}"
-                                        data-latest-verifier="{{ $latestVerifier ?? '' }}"
-                                        data-latest-verified-at="{{ $latestVerifiedAt ?? '' }}">
-                                    <i class="bi bi-patch-check"></i>
-                                    <span>{{ $document->status === 'pending' ? __('Verify') : __('Review') }}</span>
-                                </button>
+                                <div class="dropdown">
+                                    <button class="detail-button"
+                                            type="button"
+                                            data-bs-toggle="dropdown"
+                                            data-bs-popper-config='{"strategy":"fixed"}'
+                                            aria-expanded="false"
+                                            title="{{ __('Action') }}">
+                                        <i class="bi bi-three-dots-vertical"></i>
+                                    </button>
+
+                                    <ul class="dropdown-menu dropdown-menu-end action-menu">
+                                        <li>
+                                            <button type="button"
+                                                    class="dropdown-item js-vf-open-detail"
+                                                    data-doc-id="{{ $document->id }}"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#vfDetailModal"
+                                                    data-verify-url="{{ route('projects.documents.verify', [$project, $document]) }}"
+                                                    data-project-url="{{ route('projects.show', $project) }}"
+                                                    data-project-code="{{ $project->project_code }}"
+                                                    data-customer-name="{{ $project->customer_name }}"
+                                                    data-period-label="{{ __('Period') }} {{ $period->period_number }} ({{ $period->year_entered }})"
+                                                    data-doc-name="{{ $docType->name ?? '-' }}"
+                                                    data-doc-unit="{{ $unitCode ?: '-' }}"
+                                                    data-current-status="{{ $document->status }}"
+                                                    data-status-label="{{ $statusLabel }}"
+                                                    data-status-class="{{ $statusClass }}"
+                                                    data-uploader="{{ $uploaderName }}"
+                                                    data-uploaded-at="{{ $uploadedAt ? $uploadedAt->format('d M Y, H:i') : '-' }}"
+                                                    data-has-file="{{ $hasFile ? '1' : '0' }}"
+                                                    data-file-name="{{ $fileName }}"
+                                                    data-file-size="{{ $formatFileSize($evidence?->file_size) }}"
+                                                    data-file-mime="{{ $evidence?->mime_type ?? ($evidence?->external_url ? 'External URL' : '-') }}"
+                                                    data-preview-url="{{ $previewUrl }}"
+                                                    data-download-url="{{ $downloadUrl }}"
+                                                    data-is-external="{{ ($evidence && !empty($evidence->external_url) && empty($evidence->file_path)) ? '1' : '0' }}"
+                                                    data-external-url="{{ $evidence?->external_url ?? '' }}"
+                                                    data-latest-note="{{ $latestNote ?? '' }}"
+                                                    data-latest-verifier="{{ $latestVerifier ?? '' }}"
+                                                    data-latest-verified-at="{{ $latestVerifiedAt ?? '' }}">
+                                                <i class="bi bi-eye text-primary"></i>
+                                                <span>{{ __('Detail') }}</span>
+                                            </button>
+                                        </li>
+
+                                        <li><hr class="dropdown-divider my-1"></li>
+
+                                        <li>
+                                            <button type="button"
+                                                    class="dropdown-item js-vf-open-confirm"
+                                                    data-decision="verified"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#vfConfirmModal"
+                                                    data-verify-url="{{ route('projects.documents.verify', [$project, $document]) }}"
+                                                    data-project-code="{{ $project->project_code }}"
+                                                    data-customer-name="{{ $project->customer_name }}"
+                                                    data-period-label="{{ __('Period') }} {{ $period->period_number }}"
+                                                    data-doc-name="{{ $docType->name ?? '-' }}"
+                                                    data-doc-unit="{{ $unitCode ?: '-' }}"
+                                                    data-uploader="{{ $uploaderName }}"
+                                                    data-file-name="{{ $hasFile ? $fileName : '' }}"
+                                                    data-preview-url="{{ $previewUrl }}">
+                                                <i class="bi bi-patch-check text-success"></i>
+                                                <span>{{ __('Verify') }}</span>
+                                            </button>
+                                        </li>
+
+                                        <li>
+                                            <button type="button"
+                                                    class="dropdown-item text-danger js-vf-open-confirm"
+                                                    data-decision="rejected"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#vfConfirmModal"
+                                                    data-verify-url="{{ route('projects.documents.verify', [$project, $document]) }}"
+                                                    data-project-code="{{ $project->project_code }}"
+                                                    data-customer-name="{{ $project->customer_name }}"
+                                                    data-period-label="{{ __('Period') }} {{ $period->period_number }}"
+                                                    data-doc-name="{{ $docType->name ?? '-' }}"
+                                                    data-doc-unit="{{ $unitCode ?: '-' }}"
+                                                    data-uploader="{{ $uploaderName }}"
+                                                    data-file-name="{{ $hasFile ? $fileName : '' }}"
+                                                    data-preview-url="{{ $previewUrl }}">
+                                                <i class="bi bi-x-circle text-danger"></i>
+                                                <span>{{ __('Reject') }}</span>
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -622,12 +729,97 @@
 
 </div>
 
-{{-- REVIEW & VERIFY MODAL --}}
-<div class="modal fade" id="reviewVerifyModal" tabindex="-1" aria-labelledby="reviewVerifyModalLabel" aria-hidden="true">
+{{-- DETAIL & PREVIEW MODAL --}}
+<div class="modal fade" id="vfDetailModal" tabindex="-1" aria-labelledby="vfDetailModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-            <form id="vfVerifyForm" action="" method="POST">
+            <div class="modal-header border-bottom py-3 px-4" style="background: #F8FAFC;">
+                <div>
+                    <h6 class="modal-title fw-bold mb-0" id="vfDetailModalLabel" style="color: #1e293b; font-size: 14px;">
+                        {{ __('Document Detail') }}
+                    </h6>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-1" style="font-size: 11.5px;">
+                        <a href="#" id="vfModalProjectLink" class="project-code">-</a>
+                        <span id="vfModalCustomerName" class="text-secondary">-</span>
+                        <span id="vfModalUnit" class="vf-unit-pill">-</span>
+                        <span id="vfModalCurrentStatus" class="status-badge status-pending">-</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4" style="font-size: 12px;">
+                <div class="vf-meta-box mb-3">
+                    <div class="row g-2">
+                        <div class="col-md-4 col-6">
+                            <div class="vf-meta-label">{{ __('Period') }}</div>
+                            <div class="vf-meta-val mt-1" id="vfModalPeriod">-</div>
+                        </div>
+                        <div class="col-md-4 col-6">
+                            <div class="vf-meta-label">{{ __('Uploaded By') }}</div>
+                            <div class="vf-meta-val mt-1" id="vfModalUploader">-</div>
+                        </div>
+                        <div class="col-md-4 col-6">
+                            <div class="vf-meta-label">{{ __('Upload Date') }}</div>
+                            <div class="vf-meta-val mt-1" id="vfModalUploadedAt">-</div>
+                        </div>
+                        <div class="col-md-8 col-6">
+                            <div class="vf-meta-label">{{ __('File Name') }}</div>
+                            <div class="vf-meta-val mt-1" id="vfModalFileName">-</div>
+                        </div>
+                        <div class="col-md-4 col-12">
+                            <div class="vf-meta-label">{{ __('Size / Type') }}</div>
+                            <div class="vf-meta-val mt-1" id="vfModalFileMeta">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="vfPreviousNoteBox" class="alert alert-light border py-2 px-3 mb-3 d-none" style="font-size: 11.5px;">
+                    <div class="fw-semibold text-dark mb-1">
+                        <i class="bi bi-chat-left-text me-1 text-primary"></i>
+                        {{ __('Latest Verification History') }}
+                        <span id="vfPrevVerifierMeta" class="text-secondary fw-normal ms-1"></span>
+                    </div>
+                    <div id="vfPrevNoteText" class="text-secondary"></div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold text-secondary" style="font-size: 11.5px;">{{ __('Document Preview') }}</span>
+                    <div id="vfFileActionBtns" class="d-flex gap-2">
+                        <a href="#" id="vfOpenTabBtn" target="_blank" rel="noopener" class="btn btn-sm btn-secondary hover-underline">
+                            {{ __('Open Tab') }}
+                        </a>
+                        <a href="#" id="vfDownloadBtn" class="btn btn-sm btn-secondary">
+                            <i class="bi bi-download"></i> {{ __('Download') }}
+                        </a>
+                    </div>
+                </div>
+
+                <div class="vf-preview-frame" id="vfPreviewContainer"></div>
+            </div>
+
+            <div class="modal-footer border-top py-2 px-4 d-flex justify-content-between" style="background: #F8FAFC;">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ __('Close') }}</button>
+                <div class="d-flex gap-2">
+                    <button type="button" id="vfDetailToRejectBtn" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-x-circle"></i> {{ __('Reject') }}
+                    </button>
+                    <button type="button" id="vfDetailToVerifyBtn" class="btn btn-sm btn-success">
+                        <i class="bi bi-patch-check"></i> {{ __('Verify') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- CONFIRM VERIFY / REJECT MODAL --}}
+<div class="modal fade" id="vfConfirmModal" tabindex="-1" aria-labelledby="vfConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <form id="vfConfirmForm" action="" method="POST">
                 @csrf
+                <input type="hidden" name="status" id="vfConfirmStatusInput" value="verified">
                 <input type="hidden" name="redirect_to" value="verifications">
                 <input type="hidden" name="return_status" value="{{ $status }}">
                 <input type="hidden" name="return_unit" value="{{ $unit }}">
@@ -635,114 +827,60 @@
 
                 <div class="modal-header border-bottom py-3 px-4" style="background: #F8FAFC;">
                     <div>
-                        <h6 class="modal-title fw-bold mb-0" id="reviewVerifyModalLabel" style="color: #1e293b; font-size: 14px;">
-                            Verifikasi Dokumen
+                        <h6 class="modal-title fw-bold mb-0" id="vfConfirmModalLabel" style="color: #1e293b; font-size: 14px;">
+                            {{ __('Confirm Verification') }}
                         </h6>
-                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1" style="font-size: 11.5px;">
-                            <a href="#" id="vfModalProjectLink" class="project-code">-</a>
-                            <span id="vfModalCustomerName" class="text-secondary">-</span>
-                            <span id="vfModalUnit" class="vf-unit-pill">-</span>
-                            <span id="vfModalCurrentStatus" class="status-badge status-pending">-</span>
-                        </div>
+                        <small class="text-secondary" id="vfConfirmSubtitle" style="font-size: 11.5px;">-</small>
                     </div>
                     <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
                 <div class="modal-body p-4" style="font-size: 12px;">
+                    <div id="vfConfirmBanner" class="vf-confirm-banner is-verify mb-3">
+                        <i id="vfConfirmBannerIcon" class="bi bi-patch-check-fill fs-5"></i>
+                        <div id="vfConfirmQuestion" class="fw-semibold">
+                            {{ __('Are you sure you want to verify (approve) this document?') }}
+                        </div>
+                    </div>
+
                     <div class="vf-meta-box mb-3">
-                        <div class="row g-2">
-                            <div class="col-md-4 col-6">
-                                <div class="vf-meta-label">{{ __('Period') }}</div>
-                                <div class="vf-meta-val mt-1" id="vfModalPeriod">-</div>
-                            </div>
-                            <div class="col-md-4 col-6">
-                                <div class="vf-meta-label">{{ __('Uploaded By') }}</div>
-                                <div class="vf-meta-val mt-1" id="vfModalUploader">-</div>
-                            </div>
-                            <div class="col-md-4 col-6">
-                                <div class="vf-meta-label">{{ __('Upload Date') }}</div>
-                                <div class="vf-meta-val mt-1" id="vfModalUploadedAt">-</div>
-                            </div>
-                            <div class="col-md-8 col-6">
-                                <div class="vf-meta-label">{{ __('File Name') }}</div>
-                                <div class="vf-meta-val mt-1" id="vfModalFileName">-</div>
-                            </div>
-                            <div class="col-md-4 col-12">
-                                <div class="vf-meta-label">{{ __('Size / Type') }}</div>
-                                <div class="vf-meta-val mt-1" id="vfModalFileMeta">-</div>
-                            </div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-dark" id="vfConfirmDocName">-</span>
+                            <span class="vf-unit-pill" id="vfConfirmDocUnit">-</span>
                         </div>
-                    </div>
-
-                    <div id="vfPreviousNoteBox" class="alert alert-light border py-2 px-3 mb-3 d-none" style="font-size: 11.5px;">
-                        <div class="fw-semibold text-dark mb-1">
-                            <i class="bi bi-chat-left-text me-1 text-primary"></i>
-                            {{ __('Latest Verification History') }}
-                            <span id="vfPrevVerifierMeta" class="text-secondary fw-normal ms-1"></span>
+                        <div class="text-secondary" style="font-size: 11.5px;">
+                            <span class="project-code me-1" id="vfConfirmProjectCode">-</span>
+                            <span id="vfConfirmCustomerName">-</span>
+                            <span class="ms-1 text-muted" id="vfConfirmPeriod"></span>
                         </div>
-                        <div id="vfPrevNoteText" class="text-secondary"></div>
-                    </div>
-
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="fw-bold text-secondary" style="font-size: 11.5px;">{{ __('Document Preview') }}</span>
-                        <div id="vfFileActionBtns" class="d-flex gap-2">
-                            <a href="#" id="vfOpenTabBtn" target="_blank" rel="noopener" class="btn btn-sm btn-secondary">
-                                <i class="bi bi-box-arrow-up-right"></i> {{ __('Open Tab') }}
-                            </a>
-                            <a href="#" id="vfDownloadBtn" class="btn btn-sm btn-secondary">
-                                <i class="bi bi-download"></i> {{ __('Download') }}
+                        <div id="vfConfirmFileRow" class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center gap-2 d-none" style="font-size: 11.5px;">
+                            <div class="text-truncate text-secondary">
+                                <i class="bi bi-paperclip text-primary me-1"></i>
+                                <span id="vfConfirmFileName">-</span>
+                            </div>
+                            <a href="#" id="vfConfirmPreviewLink" target="_blank" rel="noopener" class="hover-underline fw-semibold flex-shrink-0" style="color: var(--brand-blue);">
+                                {{ __('View File') }}
                             </a>
                         </div>
                     </div>
 
-                    <div class="vf-preview-frame mb-4" id="vfPreviewContainer"></div>
-
-                    <div class="border-top pt-3">
-                        <label class="form-label fw-bold text-dark mb-2" style="font-size: 12px;">
-                            {{ __('UI Verification Decision') }} <span class="text-danger">*</span>
+                    <div>
+                        <label for="vfConfirmNotesInput" class="form-label fw-semibold text-secondary mb-1" style="font-size: 11.5px;">
+                            {{ __('Verification Notes') }} <span id="vfConfirmNotesReq" class="text-danger d-none">*</span>
                         </label>
-                        <div class="row g-2 mb-3">
-                            <div class="col-md-6">
-                                <label class="vf-decision-option w-100">
-                                    <input type="radio" name="status" value="verified" id="vfDecisionVerified" class="form-check-input mt-0" checked>
-                                    <div>
-                                        <div class="fw-bold text-success" style="font-size: 12px;">
-                                            <i class="bi bi-check-circle-fill me-1"></i>{{ __('Approve (Verified)') }}
-                                        </div>
-                                        <div class="text-secondary" style="font-size: 11px;">{{ __('Document is valid and compliant') }}</div>
-                                    </div>
-                                </label>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="vf-decision-option w-100">
-                                    <input type="radio" name="status" value="rejected" id="vfDecisionRejected" class="form-check-input mt-0">
-                                    <div>
-                                        <div class="fw-bold text-danger" style="font-size: 12px;">
-                                            <i class="bi bi-x-circle-fill me-1"></i>{{ __('Reject / Revision (Rejected)') }}
-                                        </div>
-                                        <div class="text-secondary" style="font-size: 11px;">{{ __('Return to unit for re-upload') }}</div>
-                                    </div>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label for="vfNotesInput" class="form-label fw-semibold text-secondary mb-1" style="font-size: 11.5px;">
-                                {{ __('Verification Notes') }} <span id="vfNotesReqMark" class="text-danger d-none">*</span>
-                            </label>
-                            <textarea name="notes"
-                                      id="vfNotesInput"
-                                      rows="2"
-                                      class="form-control form-control-sm"
-                                      placeholder="{{ __('Add notes (required if rejected)...') }}"></textarea>
-                        </div>
+                        <textarea name="notes"
+                                  id="vfConfirmNotesInput"
+                                  rows="2"
+                                  class="form-control form-control-sm"
+                                  placeholder="{{ __('Optional notes...') }}"></textarea>
                     </div>
                 </div>
 
                 <div class="modal-footer border-top py-2 px-4" style="background: #F8FAFC;">
                     <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
-                    <button type="submit" class="btn btn-sm btn-primary">
-                        <i class="bi bi-patch-check"></i> {{ __('Save Verification') }}
+                    <button type="submit" id="vfConfirmSubmitBtn" class="btn btn-sm btn-success">
+                        <i id="vfConfirmSubmitIcon" class="bi bi-patch-check"></i>
+                        <span id="vfConfirmSubmitText">{{ __('Yes, Verify') }}</span>
                     </button>
                 </div>
             </form>
@@ -774,8 +912,28 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    const verifyForm = document.getElementById('vfVerifyForm');
-    const modalTitle = document.getElementById('reviewVerifyModalLabel');
+    const i18n = {
+        detailPrefix: @json(__('Detail') . ': '),
+        confirmVerifyTitle: @json(__('Confirm Verification')),
+        confirmRejectTitle: @json(__('Confirm Rejection')),
+        verifyQuestion: @json(__('Are you sure you want to verify (approve) this document?')),
+        rejectQuestion: @json(__('Are you sure you want to reject this document? It will be returned to the responsible unit for re-upload.')),
+        yesVerify: @json(__('Yes, Verify')),
+        yesReject: @json(__('Yes, Reject')),
+        optionalNotes: @json(__('Optional notes...')),
+        requiredRejectNotes: @json(__('Reason for rejection (required)...')),
+        noAttachment: @json(__('No attachment uploaded yet')),
+        extLink: @json(__('External Document Link')),
+        noPreview: @json(__('Preview unavailable for this file format')),
+        useDownload: @json(__('Please use the Download button above to inspect the file.')),
+    };
+
+    const detailModalEl = document.getElementById('vfDetailModal');
+    const confirmModalEl = document.getElementById('vfConfirmModal');
+    const detailModal = detailModalEl ? new bootstrap.Modal(detailModalEl) : null;
+    const confirmModal = confirmModalEl ? new bootstrap.Modal(confirmModalEl) : null;
+
+    const modalTitle = document.getElementById('vfDetailModalLabel');
     const projectLink = document.getElementById('vfModalProjectLink');
     const customerName = document.getElementById('vfModalCustomerName');
     const unitEl = document.getElementById('vfModalUnit');
@@ -792,10 +950,29 @@ document.addEventListener('DOMContentLoaded', function () {
     const prevNoteBox = document.getElementById('vfPreviousNoteBox');
     const prevVerifierMeta = document.getElementById('vfPrevVerifierMeta');
     const prevNoteText = document.getElementById('vfPrevNoteText');
-    const decisionVerified = document.getElementById('vfDecisionVerified');
-    const decisionRejected = document.getElementById('vfDecisionRejected');
-    const notesInput = document.getElementById('vfNotesInput');
-    const notesReqMark = document.getElementById('vfNotesReqMark');
+
+    const confirmForm = document.getElementById('vfConfirmForm');
+    const confirmStatusInput = document.getElementById('vfConfirmStatusInput');
+    const confirmTitle = document.getElementById('vfConfirmModalLabel');
+    const confirmSubtitle = document.getElementById('vfConfirmSubtitle');
+    const confirmBanner = document.getElementById('vfConfirmBanner');
+    const confirmBannerIcon = document.getElementById('vfConfirmBannerIcon');
+    const confirmQuestion = document.getElementById('vfConfirmQuestion');
+    const confirmDocName = document.getElementById('vfConfirmDocName');
+    const confirmDocUnit = document.getElementById('vfConfirmDocUnit');
+    const confirmProjectCode = document.getElementById('vfConfirmProjectCode');
+    const confirmCustomerName = document.getElementById('vfConfirmCustomerName');
+    const confirmPeriod = document.getElementById('vfConfirmPeriod');
+    const confirmFileRow = document.getElementById('vfConfirmFileRow');
+    const confirmFileName = document.getElementById('vfConfirmFileName');
+    const confirmPreviewLink = document.getElementById('vfConfirmPreviewLink');
+    const confirmNotesInput = document.getElementById('vfConfirmNotesInput');
+    const confirmNotesReq = document.getElementById('vfConfirmNotesReq');
+    const confirmSubmitBtn = document.getElementById('vfConfirmSubmitBtn');
+    const confirmSubmitIcon = document.getElementById('vfConfirmSubmitIcon');
+    const confirmSubmitText = document.getElementById('vfConfirmSubmitText');
+
+    let activeDetailData = null;
 
     function escapeHtml(str) {
         const div = document.createElement('div');
@@ -803,23 +980,9 @@ document.addEventListener('DOMContentLoaded', function () {
         return div.innerHTML;
     }
 
-    function syncNotesRequirement() {
-        const isRejected = decisionRejected && decisionRejected.checked;
-        if (notesInput) {
-            notesInput.required = isRejected;
-        }
-        if (notesReqMark) {
-            notesReqMark.classList.toggle('d-none', !isRejected);
-        }
-    }
-
-    decisionVerified?.addEventListener('change', syncNotesRequirement);
-    decisionRejected?.addEventListener('change', syncNotesRequirement);
-
-    function populateReviewModal(btn) {
-        const d = btn.dataset;
-        if (verifyForm) verifyForm.action = d.verifyUrl || '';
-        if (modalTitle) modalTitle.textContent = 'Verifikasi: ' + (d.docName || 'Dokumen');
+    function populateDetailModal(d) {
+        activeDetailData = Object.assign({}, d);
+        if (modalTitle) modalTitle.textContent = i18n.detailPrefix + (d.docName || '-');
         if (projectLink) {
             projectLink.textContent = d.projectCode || '-';
             projectLink.href = d.projectUrl || '#';
@@ -850,9 +1013,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const hasFile = d.hasFile === '1';
-        if (fileActionBtns) {
-            fileActionBtns.classList.toggle('d-none', !hasFile);
-        }
+        if (fileActionBtns) fileActionBtns.classList.toggle('d-none', !hasFile);
         if (openTabBtn) openTabBtn.href = d.previewUrl || '#';
         if (downloadBtn) downloadBtn.href = d.downloadUrl || '#';
 
@@ -861,7 +1022,7 @@ document.addEventListener('DOMContentLoaded', function () {
             previewContainer.innerHTML =
                 '<div class="text-center py-4 px-3 text-secondary">' +
                     '<i class="bi bi-file-earmark-x fs-3 d-block mb-1"></i>' +
-                    '<div class="fw-semibold text-dark">Belum ada file lampiran</div>' +
+                    '<div class="fw-semibold text-dark">' + escapeHtml(i18n.noAttachment) + '</div>' +
                 '</div>';
         } else {
             const mime = (d.fileMime || '').toLowerCase();
@@ -874,7 +1035,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 previewContainer.innerHTML =
                     '<div class="text-center py-4 px-3">' +
                         '<i class="bi bi-link-45deg fs-2 d-block mb-1" style="color: var(--brand-blue);"></i>' +
-                        '<div class="fw-semibold mb-1 text-dark">External Document Link</div>' +
+                        '<div class="fw-semibold mb-1 text-dark">' + escapeHtml(i18n.extLink) + '</div>' +
                         '<div class="text-secondary small text-break">' + escapeHtml(d.externalUrl) + '</div>' +
                     '</div>';
             } else if (isImage && d.previewUrl) {
@@ -882,7 +1043,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 img.src = d.previewUrl;
                 img.alt = d.fileName || 'Preview';
                 img.className = 'img-fluid d-block mx-auto';
-                img.style.maxHeight = '320px';
+                img.style.maxHeight = '340px';
                 img.style.objectFit = 'contain';
                 previewContainer.appendChild(img);
             } else if (isPdf && d.previewUrl) {
@@ -890,43 +1051,110 @@ document.addEventListener('DOMContentLoaded', function () {
                 iframe.src = d.previewUrl;
                 iframe.title = d.fileName || 'PDF Preview';
                 iframe.style.width = '100%';
-                iframe.style.height = '340px';
+                iframe.style.height = '360px';
                 iframe.style.border = 'none';
                 previewContainer.appendChild(iframe);
             } else {
                 previewContainer.innerHTML =
                     '<div class="text-center py-4 px-3 text-secondary">' +
                         '<i class="bi bi-file-earmark-arrow-down fs-3 d-block mb-1" style="color: var(--brand-blue);"></i>' +
-                        '<div class="fw-semibold text-dark">Preview tidak tersedia untuk format file ini</div>' +
-                        '<div class="small">Silakan gunakan tombol Download di atas untuk memeriksa file.</div>' +
+                        '<div class="fw-semibold text-dark">' + escapeHtml(i18n.noPreview) + '</div>' +
+                        '<div class="small">' + escapeHtml(i18n.useDownload) + '</div>' +
                     '</div>';
             }
         }
-
-        if (d.currentStatus === 'rejected' && decisionRejected) {
-            decisionRejected.checked = true;
-        } else if (decisionVerified) {
-            decisionVerified.checked = true;
-        }
-        if (notesInput) notesInput.value = '';
-        syncNotesRequirement();
     }
 
-    document.querySelectorAll('.js-open-review-modal').forEach(function (btn) {
+    function populateConfirmModal(d, decision) {
+        const isReject = decision === 'rejected';
+
+        if (confirmForm) confirmForm.action = d.verifyUrl || '';
+        if (confirmStatusInput) confirmStatusInput.value = isReject ? 'rejected' : 'verified';
+        if (confirmTitle) confirmTitle.textContent = isReject ? i18n.confirmRejectTitle : i18n.confirmVerifyTitle;
+        if (confirmSubtitle) confirmSubtitle.textContent = (d.docName || '-') + ' • Unit ' + (d.docUnit || '-');
+
+        if (confirmBanner) {
+            confirmBanner.classList.toggle('is-reject', isReject);
+            confirmBanner.classList.toggle('is-verify', !isReject);
+        }
+        if (confirmBannerIcon) {
+            confirmBannerIcon.className = isReject ? 'bi bi-x-circle-fill fs-5' : 'bi bi-patch-check-fill fs-5';
+        }
+        if (confirmQuestion) {
+            confirmQuestion.textContent = isReject ? i18n.rejectQuestion : i18n.verifyQuestion;
+        }
+
+        if (confirmDocName) confirmDocName.textContent = d.docName || '-';
+        if (confirmDocUnit) confirmDocUnit.textContent = d.docUnit || '-';
+        if (confirmProjectCode) confirmProjectCode.textContent = d.projectCode || '-';
+        if (confirmCustomerName) confirmCustomerName.textContent = d.customerName || '-';
+        if (confirmPeriod) confirmPeriod.textContent = d.periodLabel ? '(' + d.periodLabel + ')' : '';
+
+        const hasFileName = d.fileName && d.fileName.trim() !== '' && d.fileName !== '-';
+        if (confirmFileRow) {
+            confirmFileRow.classList.toggle('d-none', !hasFileName);
+            if (hasFileName) {
+                if (confirmFileName) confirmFileName.textContent = d.fileName;
+                if (confirmPreviewLink) {
+                    confirmPreviewLink.href = d.previewUrl || '#';
+                    confirmPreviewLink.classList.toggle('d-none', !d.previewUrl);
+                }
+            }
+        }
+
+        if (confirmNotesInput) {
+            confirmNotesInput.value = '';
+            confirmNotesInput.required = isReject;
+            confirmNotesInput.placeholder = isReject ? i18n.requiredRejectNotes : i18n.optionalNotes;
+        }
+        if (confirmNotesReq) {
+            confirmNotesReq.classList.toggle('d-none', !isReject);
+        }
+
+        if (confirmSubmitBtn) {
+            confirmSubmitBtn.className = isReject ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-success';
+        }
+        if (confirmSubmitIcon) {
+            confirmSubmitIcon.className = isReject ? 'bi bi-x-circle' : 'bi bi-patch-check';
+        }
+        if (confirmSubmitText) {
+            confirmSubmitText.textContent = isReject ? i18n.yesReject : i18n.yesVerify;
+        }
+    }
+
+    document.querySelectorAll('.js-vf-open-detail').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            populateReviewModal(this);
+            populateDetailModal(this.dataset);
         });
     });
 
-    // Auto-buka modal verifikasi jika pengguna datang dari klik notifikasi dokumen tertentu
+    document.querySelectorAll('.js-vf-open-confirm').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            populateConfirmModal(this.dataset, this.dataset.decision || 'verified');
+        });
+    });
+
+    document.getElementById('vfDetailToVerifyBtn')?.addEventListener('click', function () {
+        if (!activeDetailData) return;
+        detailModal?.hide();
+        populateConfirmModal(activeDetailData, 'verified');
+        confirmModal?.show();
+    });
+
+    document.getElementById('vfDetailToRejectBtn')?.addEventListener('click', function () {
+        if (!activeDetailData) return;
+        detailModal?.hide();
+        populateConfirmModal(activeDetailData, 'rejected');
+        confirmModal?.show();
+    });
+
+    // Auto-buka modal detail jika pengguna datang dari klik notifikasi dokumen tertentu
     const focusDocId = @json($focusDocumentId);
     if (focusDocId) {
-        const targetBtn = document.querySelector('.js-open-review-modal[data-doc-id="' + focusDocId + '"]');
-        const modalEl = document.getElementById('reviewVerifyModal');
-        if (targetBtn && modalEl) {
-            populateReviewModal(targetBtn);
-            const modalInstance = new bootstrap.Modal(modalEl);
-            modalInstance.show();
+        const targetBtn = document.querySelector('.js-vf-open-detail[data-doc-id="' + focusDocId + '"]');
+        if (targetBtn && detailModal) {
+            populateDetailModal(targetBtn.dataset);
+            detailModal.show();
         }
     }
 });

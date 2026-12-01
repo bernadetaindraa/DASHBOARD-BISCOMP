@@ -1,6 +1,15 @@
 @extends('layouts.app')
 
 @section('title', __('Document Lead Time'))
+
+@section('breadcrumb')
+    <a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a>
+    <i class="bi bi-chevron-right crumb-sep"></i>
+    <a href="{{ route('projects.index') }}">{{ __('Projects') }}</a>
+    <i class="bi bi-chevron-right crumb-sep"></i>
+    <span class="crumb-current">{{ __('Lead Time') }}</span>
+@endsection
+
 @section('heading', __('Document Lead Time'))
 
 @section('header-actions')

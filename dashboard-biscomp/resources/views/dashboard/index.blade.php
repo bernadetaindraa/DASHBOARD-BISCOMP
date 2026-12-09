@@ -1,103 +1,67 @@
 @extends('layouts.app')
 
+@php
+    $requestedTab = request('tab');
+    if (!in_array($requestedTab, ['incomplete', 'statistics', 'monitoring'], true)) {
+        if (request()->filled('monitoring_page') || request()->filled('per_page') || request()->filled('search')) {
+            $requestedTab = 'monitoring';
+        } elseif (request()->filled('year')) {
+            $requestedTab = 'statistics';
+        } else {
+            $requestedTab = 'incomplete';
+        }
+    }
+    $activeTab = $requestedTab;
+
+    $activeTabLabel = match ($activeTab) {
+        'statistics' => __('Statistics & Charts'),
+        'monitoring' => __('Monitoring Checklist'),
+        default => __('Incomplete Data'),
+    };
+@endphp
+
 @section('title', __('Dashboard') . ' BComp - Garuda Daya Pratama Sejahtera')
 
 @section('breadcrumb')
     <a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a>
     <i class="bi bi-chevron-right crumb-sep"></i>
-    <span class="crumb-current" id="dashboardBreadcrumbCurrent">{{ __('Incomplete Data') }}</span>
+    <span class="crumb-current" id="dashboardBreadcrumbCurrent">{{ $activeTabLabel }}</span>
 @endsection
 
 @section('heading', __('Business Compliance Dashboard'))
 
+@section('header-actions')
+    @if(in_array(auth()->user()?->role?->code, ['ADMIN', 'UI'], true))
+        <button type="button"
+                class="btn btn-success btn-sm"
+                data-bs-toggle="modal"
+                data-bs-target="#annualReportExportModal">
+            <i class="bi bi-file-earmark-spreadsheet"></i>
+            <span>{{ __('Annual Report') }}</span>
+        </button>
+    @endif
+@endsection
+
 @section('content')
 
     {{-- Custom Styling for Centered Tabs & Hover Effects --}}
-    <style>
-        .dashboard-wrapper {
-            font-size: 0.875rem; /* Max 14pt */
-        }
-
-        /* Centered Tabs Container */
-        .dashboard-tabs-wrapper {
-            display: flex;
-            justify-content: center;
-            width: 100%;
-            margin-bottom: 1.75rem;
-        }
-
-        .dashboard-tabs {
-            background: #ffffff;
-            border: 1px solid #E2E8F0;
-            border-radius: 12px;
-            padding: 6px;
-            box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03);
-            display: inline-flex;
-            gap: 4px;
-        }
-
-        .dashboard-tabs .nav-link {
-            color: var(--text-muted, #64748B);
-            font-weight: 600;
-            font-size: 0.875rem;
-            padding: 0.55rem 1.25rem;
-            border-radius: 8px !important;
-            border: none !important;
-            transition: all 0.2s ease-in-out;
-            background-color: transparent;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        /* Hover: background turns light grey, text/icon turns navy blue */
-        .dashboard-tabs .nav-link:hover {
-            background-color: #F1F5F9 !important;
-            color: var(--brand-navy, #1E2229) !important;
-        }
-
-        .dashboard-tabs .nav-link:hover i {
-            color: var(--brand-navy, #1E2229) !important;
-        }
-
-        /* Active State */
-        .dashboard-tabs .nav-link.active {
-            background-color: var(--brand-blue, #0052B4) !important;
-            color: #ffffff !important;
-            box-shadow: 0 4px 10px rgba(0, 82, 180, 0.2);
-        }
-
-        .dashboard-tabs .nav-link.active i {
-            color: #ffffff !important;
-        }
-
-        /* Content Container */
-        .dashboard-card-container {
-            background: #ffffff;
-            border: none;
-            border-radius: 14px;
-            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
-            padding: 20px;
-        }
-    </style>
-
     <div class="container-fluid px-0 dashboard-wrapper">
 
         {{-- CENTERED NAV TABS --}}
         <div class="dashboard-tabs-wrapper">
             <ul class="nav nav-pills dashboard-tabs" id="dashboardTab" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="incomplete-tab" data-bs-toggle="tab" data-bs-target="#incomplete" type="button" role="tab" aria-controls="incomplete" aria-selected="true">
+                    <button class="nav-link {{ $activeTab === 'incomplete' ? 'active' : '' }}" id="incomplete-tab" data-bs-toggle="tab" data-bs-target="#incomplete" data-tab-key="incomplete" type="button" role="tab" aria-controls="incomplete" aria-selected="{{ $activeTab === 'incomplete' ? 'true' : 'false' }}">
                         <i class="bi bi-exclamation-circle fs-6"></i> {{ __('Incomplete Data') }}
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="statistics-tab" data-bs-toggle="tab" data-bs-target="#statistics" type="button" role="tab" aria-controls="statistics" aria-selected="false">
+                    <button class="nav-link {{ $activeTab === 'statistics' ? 'active' : '' }}" id="statistics-tab" data-bs-toggle="tab" data-bs-target="#statistics" data-tab-key="statistics" type="button" role="tab" aria-controls="statistics" aria-selected="{{ $activeTab === 'statistics' ? 'true' : 'false' }}">
                         <i class="bi bi-bar-chart-fill fs-6"></i> {{ __('Statistics & Charts') }}
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="monitoring-tab" data-bs-toggle="tab" data-bs-target="#monitoring" type="button" role="tab" aria-controls="monitoring" aria-selected="false">
+                    <button class="nav-link {{ $activeTab === 'monitoring' ? 'active' : '' }}" id="monitoring-tab" data-bs-toggle="tab" data-bs-target="#monitoring" data-tab-key="monitoring" type="button" role="tab" aria-controls="monitoring" aria-selected="{{ $activeTab === 'monitoring' ? 'true' : 'false' }}">
                         <i class="bi bi-check2-square fs-6"></i> {{ __('Monitoring Checklist') }}
                     </button>
                 </li>
@@ -108,21 +72,21 @@
         <div class="tab-content" id="dashboardTabContent">
 
             {{-- TAB 1: INCOMPLETE DATA --}}
-            <div class="tab-pane fade show active" id="incomplete" role="tabpanel" aria-labelledby="incomplete-tab" tabindex="0">
+            <div class="tab-pane fade {{ $activeTab === 'incomplete' ? 'show active' : '' }}" id="incomplete" role="tabpanel" aria-labelledby="incomplete-tab" tabindex="0">
                 <div class="dashboard-card-container">
                     @include('dashboard.tabs.incomplete')
                 </div>
             </div>
 
             {{-- TAB 2: STATISTICS & CHARTS --}}
-            <div class="tab-pane fade" id="statistics" role="tabpanel" aria-labelledby="statistics-tab" tabindex="0">
+            <div class="tab-pane fade {{ $activeTab === 'statistics' ? 'show active' : '' }}" id="statistics" role="tabpanel" aria-labelledby="statistics-tab" tabindex="0">
                 <div class="dashboard-card-container">
                     @include('dashboard.tabs.statistics')
                 </div>
             </div>
 
             {{-- TAB 3: MONITORING CHECKLIST --}}
-            <div class="tab-pane fade" id="monitoring" role="tabpanel" aria-labelledby="monitoring-tab" tabindex="0">
+            <div class="tab-pane fade {{ $activeTab === 'monitoring' ? 'show active' : '' }}" id="monitoring" role="tabpanel" aria-labelledby="monitoring-tab" tabindex="0">
                 <div class="dashboard-card-container">
                     @include('dashboard.tabs.monitoring')
                 </div>
@@ -137,7 +101,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
-    // Update breadcrumb saat berpindah tab dashboard
+    // Update breadcrumb & sinkronkan query ?tab=... saat berpindah tab dashboard
     const crumbCurrent = document.getElementById('dashboardBreadcrumbCurrent');
     const tabLabels = {
         'incomplete-tab': @json(__('Incomplete Data')),
@@ -149,6 +113,22 @@ document.addEventListener('DOMContentLoaded', function () {
             if (crumbCurrent && tabLabels[e.target.id]) {
                 crumbCurrent.textContent = tabLabels[e.target.id];
             }
+
+            const tabKey = e.target.dataset.tabKey;
+            if (tabKey && window.history && window.history.replaceState) {
+                const url = new URL(window.location.href);
+                const hasOtherParams = ['monitoring_page', 'per_page', 'search', 'year'].some(function (key) {
+                    return url.searchParams.has(key);
+                });
+                if (tabKey === 'incomplete' && !hasOtherParams) {
+                    url.searchParams.delete('tab');
+                } else {
+                    url.searchParams.set('tab', tabKey);
+                }
+                window.history.replaceState({}, '', url.toString());
+            }
+
+            window.dispatchEvent(new Event('resize'));
         });
     });
 

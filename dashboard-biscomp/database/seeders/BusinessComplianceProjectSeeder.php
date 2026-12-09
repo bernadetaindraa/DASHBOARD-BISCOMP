@@ -1864,7 +1864,7 @@ class BusinessComplianceProjectSeeder extends Seeder
         "project_code": "BAP01BEK01BCLP2",
         "year": 2026,
         "ams": "Ais",
-        "start_date": "2026-01-11",
+        "start_date": "2026-11-01",
         "end_date": "2027-10-27",
         "project_status": "Aktif",
         "documents": {

@@ -39,241 +39,6 @@
     $canDelete = in_array(auth()->user()?->role?->code, ['ADMIN', 'UI']);
 @endphp
 
-<style>
-    .edit-project-wrapper {
-        font-size: 12.5px;
-    }
-
-    .ep-card {
-        background: #ffffff;
-        border: 1px solid #E2E8F0;
-        border-radius: 12px;
-        box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
-        overflow: hidden;
-    }
-
-    .ep-card-accent-top {
-        border-top: 3px solid var(--brand-blue);
-    }
-
-    .ep-card-header {
-        padding: 14px 18px;
-        border-bottom: 1px solid #F1F5F9;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-    }
-
-    .ep-icon-box {
-        width: 36px;
-        height: 36px;
-        border-radius: 9px;
-        background: rgba(0, 82, 180, 0.08);
-        color: var(--brand-blue);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 16px;
-        flex-shrink: 0;
-    }
-
-    .ep-icon-box-teal {
-        background: rgba(0, 163, 137, 0.10);
-        color: var(--brand-teal);
-    }
-
-    .ep-card-body {
-        padding: 18px;
-    }
-
-    .ep-label {
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--brand-navy);
-        margin-bottom: 5px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-
-    .ep-input-group {
-        border: 1px solid #CBD5E1;
-        border-radius: 8px;
-        overflow: hidden;
-        background: #ffffff;
-    }
-
-    .ep-input-group:focus-within {
-        border-color: var(--brand-blue);
-        box-shadow: 0 0 0 3px rgba(0, 82, 180, 0.12);
-    }
-
-    .ep-input-group.is-invalid {
-        border-color: #DC2626;
-    }
-
-    .ep-input-group .input-group-text {
-        background: #F8FAFC;
-        border: none;
-        border-right: 1px solid #E2E8F0;
-        color: var(--text-muted);
-        padding: 6px 10px;
-    }
-
-    .ep-input-group .form-control,
-    .ep-input-group .form-select {
-        border: none;
-        box-shadow: none !important;
-        padding: 7px 10px;
-        font-size: 13px;
-        color: var(--text-main);
-        background-color: transparent;
-    }
-
-    .ep-period-editor {
-        background: #F8FAFC;
-        border: 1px solid #E2E8F0;
-        border-radius: 10px;
-        padding: 14px;
-    }
-
-    .ep-period-editor .ep-input-group {
-        background: #ffffff;
-    }
-
-    .ep-code-input {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-weight: 600;
-    }
-
-    .ep-preview-hero {
-        background: linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-blue) 100%);
-        color: #ffffff;
-        padding: 18px;
-        position: relative;
-        overflow: hidden;
-    }
-
-    .ep-preview-code {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 11.5px;
-        font-weight: 700;
-        background: rgba(255, 255, 255, 0.16);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        color: #ffffff;
-        padding: 3px 9px;
-        border-radius: 6px;
-    }
-
-    .ep-preview-group-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        font-size: 11px;
-        font-weight: 600;
-        background: rgba(0, 163, 137, 0.25);
-        border: 1px solid rgba(0, 163, 137, 0.45);
-        color: #CCFBF1;
-        padding: 2px 9px;
-        border-radius: 999px;
-    }
-
-    .ep-meta-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 8px 0;
-        border-bottom: 1px solid #F1F5F9;
-        font-size: 12px;
-    }
-
-    .ep-meta-row:last-child {
-        border-bottom: none;
-        padding-bottom: 0;
-    }
-
-    .ep-period-item {
-        background: #F8FAFC;
-        border: 1px solid #E2E8F0;
-        border-radius: 8px;
-        padding: 10px 12px;
-    }
-
-    .ep-badge-teal {
-        background: rgba(0, 163, 137, 0.12);
-        color: #0F766E;
-        border: 1px solid rgba(0, 163, 137, 0.25);
-        font-size: 11px;
-        font-weight: 700;
-        padding: 2px 8px;
-        border-radius: 999px;
-    }
-
-    .ep-badge-blue {
-        background: rgba(0, 82, 180, 0.09);
-        color: var(--brand-blue);
-        border: 1px solid rgba(0, 82, 180, 0.2);
-        font-size: 11px;
-        font-weight: 700;
-        padding: 2px 8px;
-        border-radius: 999px;
-    }
-
-    .ep-period-pill {
-        border: 1px solid #CBD5E1;
-        background: #F8FAFC;
-        color: var(--text-muted);
-        font-size: 11.5px;
-        font-weight: 600;
-        padding: 4px 10px;
-        border-radius: 999px;
-        cursor: pointer;
-    }
-
-    .ep-period-pill.active {
-        background: var(--brand-blue);
-        border-color: var(--brand-blue);
-        color: #ffffff;
-    }
-
-    .ep-doc-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 9px 12px;
-        border: 1px solid #E2E8F0;
-        border-radius: 8px;
-        background: #ffffff;
-    }
-
-    .ep-doc-row:hover {
-        border-color: rgba(0, 82, 180, 0.35);
-        background: #F8FAFC;
-    }
-
-    .ep-doc-status-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        font-size: 11px;
-        font-weight: 700;
-        padding: 2px 8px;
-        border-radius: 999px;
-        white-space: nowrap;
-    }
-
-    .ep-doc-verified { background: #DCFCE7; color: #166534; }
-    .ep-doc-pending  { background: #FEF3C7; color: #92400E; }
-    .ep-doc-rejected { background: #FEE2E2; color: #991B1B; }
-    .ep-doc-empty    { background: #F1F5F9; color: #64748B; }
-</style>
-
 <div class="edit-project-wrapper">
     <div class="row g-3 align-items-start">
 
@@ -746,17 +511,37 @@
                 </div>
             </div>
 
-            @if($canDelete)
-                <div class="ep-card p-3" style="border-color: #FECACA;">
-                    <div class="d-flex align-items-center justify-content-between gap-2">
-                        <h6 class="fw-bold text-danger mb-0" style="font-size: 13.5px;">
-                            <i class="bi bi-trash3 me-1"></i> Delete Project
-                        </h6>
+            @if($canDelete && $periods->isNotEmpty())
+                @php
+                    $latestEditPeriod = $periods->last();
+                    $isLatestEditActive = strtolower(trim((string) ($latestEditPeriod->status ?? 'active'))) === 'active';
+                @endphp
+                <div class="ep-card p-3">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                        <div>
+                            <h6 class="fw-bold mb-0" style="color: var(--brand-navy); font-size: 13.5px;">
+                                <i class="bi bi-toggle-on me-1 text-primary"></i> {{ __('Project Status') }}
+                            </h6>
+                            <div class="text-secondary mt-1" style="font-size: 11px;">
+                                {{ __('Projects cannot be deleted. Change status to Active or Inactive instead.') }}
+                            </div>
+                        </div>
                         <button type="button"
-                                class="btn btn-sm btn-danger"
-                                data-bs-toggle="modal"
-                                data-bs-target="#deleteProjectModal">
-                            <i class="bi bi-trash"></i> Delete
+                                class="btn btn-sm {{ $isLatestEditActive ? 'btn-warning' : 'btn-success' }} flex-shrink-0 js-confirm-action"
+                                data-confirm-url="{{ route('projects.periods.toggle-status', [$project, $latestEditPeriod]) }}"
+                                data-confirm-method="PATCH"
+                                data-confirm-payload-name="status"
+                                data-confirm-payload-value="{{ $isLatestEditActive ? 'inactive' : 'active' }}"
+                                data-confirm-title="{{ __('Change Project Status') }}"
+                                data-confirm-icon="{{ $isLatestEditActive ? 'bi-pause-circle text-warning' : 'bi-play-circle text-success' }}"
+                                data-confirm-message="{{ $isLatestEditActive ? __('Are you sure you want to set this project to Inactive?') : __('Are you sure you want to set this project to Active?') }}"
+                                data-confirm-subject="{{ $project->project_code . ' (P' . $latestEditPeriod->period_number . ')' }}"
+                                data-confirm-subtext="{{ $project->customer_name }}"
+                                data-confirm-btn-text="{{ $isLatestEditActive ? __('Set Inactive') : __('Set Active') }}"
+                                data-confirm-btn-class="{{ $isLatestEditActive ? 'btn-warning' : 'btn-success' }}"
+                                data-confirm-btn-icon="{{ $isLatestEditActive ? 'bi-pause-circle' : 'bi-play-circle' }}">
+                            <i class="bi {{ $isLatestEditActive ? 'bi-pause-circle' : 'bi-play-circle' }}"></i>
+                            {{ $isLatestEditActive ? __('Set Inactive') : __('Set Active') }}
                         </button>
                     </div>
                 </div>
@@ -789,13 +574,42 @@
 
                     <div class="mb-3">
                         <label for="uploadFileInput" class="ep-label">
-                            <span>Select File (Max 20 MB)</span>
+                            <span>{{ __('Select File (Max 20 MB)') }}</span>
                         </label>
-                        <input type="file"
-                               id="uploadFileInput"
-                               name="file"
-                               class="form-control form-control-sm"
-                               accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.zip">
+                        <div class="upload-dropzone js-upload-dropzone" id="editUploadDropzone">
+                            <input type="file"
+                                   id="uploadFileInput"
+                                   name="file"
+                                   class="upload-dropzone-input"
+                                   accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.zip">
+
+                            <div class="upload-dropzone-empty js-dropzone-empty">
+                                <div class="upload-dropzone-icon">
+                                    <i class="bi bi-cloud-arrow-up"></i>
+                                </div>
+                                <div class="upload-dropzone-title">
+                                    {{ __('Drag & drop file here, or') }} <span>{{ __('Browse') }}</span>
+                                </div>
+                                <div class="upload-dropzone-hint">
+                                    PDF, Word, Excel, PowerPoint, Image, ZIP • Max 20 MB
+                                </div>
+                            </div>
+
+                            <div class="upload-dropzone-file js-dropzone-file d-none">
+                                <div class="upload-dropzone-file-icon">
+                                    <i class="bi bi-file-earmark-check-fill"></i>
+                                </div>
+                                <div class="upload-dropzone-file-info">
+                                    <div class="upload-dropzone-file-name js-dropzone-filename">-</div>
+                                    <div class="upload-dropzone-file-size js-dropzone-filesize">-</div>
+                                </div>
+                                <button type="button" class="upload-dropzone-clear js-dropzone-clear" title="{{ __('Remove file') }}">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+
+                            <div class="upload-dropzone-error js-dropzone-error d-none"></div>
+                        </div>
                     </div>
 
                     <div class="d-flex align-items-center gap-2 my-3">
@@ -856,40 +670,6 @@
         </div>
     </div>
 </div>
-
-@if($canDelete)
-    <div class="modal fade" id="deleteProjectModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-                <div class="modal-header border-bottom py-3 px-4" style="background: #F8FAFC;">
-                    <h6 class="modal-title fw-bold mb-0 text-danger" style="font-size: 14px;">
-                        <i class="bi bi-trash3-fill me-1"></i> Delete Project
-                    </h6>
-                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-
-                <div class="modal-body px-4 py-3" style="font-size: 12.5px;">
-                    <p class="mb-2 text-secondary">Are you sure you want to delete this project?</p>
-                    <div class="p-3 rounded-3 border" style="background: #F8FAFC;">
-                        <div class="fw-bold" style="color: var(--brand-navy);">{{ $project->project_code }}</div>
-                        <div class="text-secondary small">{{ $project->customer_name }}</div>
-                    </div>
-                </div>
-
-                <div class="modal-footer border-top py-2 px-4">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <form action="{{ route('projects.destroy', $project) }}" method="POST" class="d-inline">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger">
-                            <i class="bi bi-trash"></i> Delete
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-@endif
 
 @endsection
 
@@ -955,6 +735,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const uploadCurrentNotice = document.getElementById('uploadCurrentFileNotice');
     const uploadCurrentName = document.getElementById('uploadCurrentFileName');
     const uploadFileInput = document.getElementById('uploadFileInput');
+    const uploadDropzone = document.getElementById('editUploadDropzone');
     const uploadExternalUrlInput = document.getElementById('uploadExternalUrlInput');
 
     uploadButtons.forEach(function (btn) {
@@ -963,7 +744,8 @@ document.addEventListener('DOMContentLoaded', function () {
             if (uploadForm) uploadForm.action = d.uploadUrl || '';
             if (uploadTitle) uploadTitle.textContent = 'Upload: ' + (d.docName || 'Document');
             if (uploadSubtitle) uploadSubtitle.textContent = (d.periodLabel || '') + ' • Unit: ' + (d.docUnit || '-');
-            if (uploadFileInput) uploadFileInput.value = '';
+            if (uploadDropzone) uploadDropzone.dispatchEvent(new Event('dropzone:reset'));
+            else if (uploadFileInput) uploadFileInput.value = '';
             if (uploadExternalUrlInput) uploadExternalUrlInput.value = '';
 
             if (uploadCurrentNotice && uploadCurrentName) {

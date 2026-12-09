@@ -40,9 +40,7 @@ class DashboardController extends Controller
                 'ADMIN', 'UI'
             ]),
 
-            'delete_project' => in_array($role, [
-                'ADMIN', 'UI'
-            ]),
+            'delete_project' => false,
         ];
     }
 
@@ -176,6 +174,65 @@ class DashboardController extends Controller
         $customerCategoryCounts = [
             'Group' => $groupCustomerCount,
             'Non Group' => $nonGroupCustomerCount,
+        ];
+
+        // Status Project Aktif vs Tidak Aktif sesuai seluruh data project di Project List (per kode project / periode)
+        $projectStatusRows = DB::table('projects as p')
+            ->join('project_periods as pp', 'pp.project_id', '=', 'p.id')
+            ->leftJoin('users as u', 'u.id', '=', 'pp.ams_user_id')
+            ->whereIn('pp.id', $periodIds)
+            ->select(
+                'p.id as project_id',
+                'p.project_code',
+                'p.customer_name',
+                'p.group_name',
+                'pp.id as period_id',
+                'pp.period_number',
+                'pp.year_entered',
+                'pp.status',
+                'pp.end_date',
+                'u.name as ams_name'
+            )
+            ->orderBy('p.project_code')
+            ->orderBy('pp.period_number')
+            ->get();
+
+        $activeProjects = collect();
+        $inactiveProjects = collect();
+
+        foreach ($projectStatusRows as $row) {
+            $statusNorm = strtolower(trim((string) ($row->status ?? 'active')));
+            $isActive = $statusNorm === 'active';
+
+            $item = [
+                'project_id' => $row->project_id,
+                'period_id' => $row->period_id,
+                'project_code' => $row->project_code ?? '-',
+                'customer_name' => $row->customer_name ?? '-',
+                'group_name' => trim((string) ($row->group_name ?? '')) ?: '-',
+                'period_number' => $row->period_number,
+                'year_entered' => $row->year_entered ?? '-',
+                'ams_name' => $row->ams_name ?? '-',
+                'end_date' => $row->end_date ? Carbon::parse($row->end_date)->format('d M Y') : '-',
+                'status' => $isActive ? 'active' : 'inactive',
+                'url' => route('projects.show', ['project' => $row->project_id, 'period' => $row->period_id]),
+            ];
+
+            if ($isActive) {
+                $activeProjects->push($item);
+            } else {
+                $inactiveProjects->push($item);
+            }
+        }
+
+        $activeProjects = $activeProjects->values();
+        $inactiveProjects = $inactiveProjects->values();
+
+        $activeProjectCount = $activeProjects->count();
+        $inactiveProjectCount = $inactiveProjects->count();
+        $projectStatusCounts = [
+            'Active' => $activeProjectCount,
+            'Inactive' => $inactiveProjectCount,
         ];
 
 
@@ -465,7 +522,7 @@ class DashboardController extends Controller
         // 10. TAB MONITORING
         // ==================================================
 
-        $allowedPerPage = [15, 25, 50, 100];
+        $allowedPerPage = [10, 15, 25, 50, 100];
 
         $perPage = (int) $request->input('per_page', 15);
 
@@ -523,6 +580,11 @@ class DashboardController extends Controller
             'nonGroupCustomerCount',
             'groupCustomers',
             'nonGroupCustomers',
+            'projectStatusCounts',
+            'activeProjectCount',
+            'inactiveProjectCount',
+            'activeProjects',
+            'inactiveProjects',
 
             // Grafik
             'documentChart',
@@ -902,12 +964,12 @@ class DashboardController extends Controller
             . '<numFmt numFmtId="164" formatCode="+#,##0;-#,##0;0"/>'
             . '</numFmts>'
             . '<fonts count="6">'
-            . '<font><sz val="11"/><color rgb="FF1E293B"/><name val="Calibri"/></font>'
-            . '<font><b/><sz val="14"/><color rgb="FF0F172A"/><name val="Calibri"/></font>'
-            . '<font><sz val="10"/><color rgb="FF64748B"/><name val="Calibri"/></font>'
-            . '<font><b/><sz val="11"/><color rgb="FF1E293B"/><name val="Calibri"/></font>'
-            . '<font><b/><sz val="11"/><color rgb="FF15803D"/><name val="Calibri"/></font>'
-            . '<font><b/><sz val="11"/><color rgb="FF059669"/><name val="Calibri"/></font>'
+            . '<font><sz val="11"/><color rgb="FF1E293B"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
+            . '<font><b/><sz val="14"/><color rgb="FF0F172A"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
+            . '<font><sz val="10"/><color rgb="FF64748B"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
+            . '<font><b/><sz val="11"/><color rgb="FF1E293B"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
+            . '<font><b/><sz val="11"/><color rgb="FF15803D"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
+            . '<font><b/><sz val="11"/><color rgb="FF059669"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
             . '</fonts>'
             . '<fills count="4">'
             . '<fill><patternFill patternType="none"/></fill>'

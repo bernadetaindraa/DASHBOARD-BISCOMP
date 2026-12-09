@@ -40,6 +40,11 @@
     $verifiedAllDocs = $periods->sum(fn ($p) => $p->documents->where('status', 'verified')->count());
     $overallCompliance = $totalAllDocs > 0 ? round(($verifiedAllDocs / $totalAllDocs) * 100) : 0;
 
+    $activePeriodId = (int) request('period', 0);
+    if (!$periods->contains('id', $activePeriodId)) {
+        $activePeriodId = (int) ($periods->last()?->id ?? 0);
+    }
+
     $userRole = $permissions['role'] ?? (auth()->user()?->role?->code ?? null);
     $canEdit = $permissions['edit'] ?? false;
     $canVerify = $permissions['verify'] ?? false;
@@ -56,770 +61,461 @@
         }
         return $bytes . ' B';
     };
+
+    $ringRadius = 20;
+    $ringCircumference = round(2 * M_PI * $ringRadius, 2);
+    $ringOffset = round($ringCircumference * (1 - ($overallCompliance / 100)), 2);
 @endphp
-
-<style>
-    .ps-wrapper {
-        max-width: 1040px;
-        margin: 0 auto;
-        font-size: 11.5px;
-        line-height: 1.45;
-        color: #334155;
-    }
-
-    /* Compact Summary Strip */
-    .ps-summary-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 14px 18px;
-        margin-bottom: 16px;
-    }
-
-    .ps-code-pill {
-        display: inline-flex;
-        align-items: center;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 11px;
-        font-weight: 700;
-        background: #eff6ff;
-        border: 1px solid #bfdbfe;
-        color: var(--brand-blue);
-        padding: 2px 8px;
-        border-radius: 5px;
-    }
-
-    .ps-group-pill {
-        display: inline-flex;
-        align-items: center;
-        font-size: 10.5px;
-        font-weight: 600;
-        background: #f1f5f9;
-        border: 1px solid #e2e8f0;
-        color: #475569;
-        padding: 2px 8px;
-        border-radius: 999px;
-    }
-
-    .ps-project-title {
-        font-size: 15px;
-        font-weight: 700;
-        color: var(--brand-navy);
-        margin: 0;
-        line-height: 1.3;
-    }
-
-    .ps-meta-strip {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px;
-        font-size: 11.5px;
-        color: #64748b;
-        margin-top: 4px;
-    }
-
-    .ps-compliance-inline {
-        min-width: 145px;
-    }
-
-    .ps-progress {
-        height: 5px;
-        background: #e2e8f0;
-        border-radius: 999px;
-        overflow: hidden;
-        margin-top: 5px;
-    }
-
-    .ps-progress-bar {
-        height: 100%;
-        background: var(--brand-teal);
-        border-radius: 999px;
-    }
-
-    /* Section Bar */
-    .ps-section-bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        margin-bottom: 10px;
-    }
-
-    .ps-section-title {
-        font-size: 13.5px;
-        font-weight: 700;
-        color: var(--brand-navy);
-        margin: 0;
-    }
-
-    /* Compact Period Card */
-    .ps-period-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 14px 16px;
-        margin-bottom: 14px;
-    }
-
-    .ps-period-header {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 10px;
-    }
-
-    .ps-period-title {
-        font-size: 13px;
-        font-weight: 700;
-        color: var(--brand-navy);
-    }
-
-    .ps-period-meta {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        font-size: 11px;
-        color: #64748b;
-        margin-top: 2px;
-    }
-
-    .ps-period-meta strong {
-        color: #334155;
-        font-weight: 600;
-    }
-
-    .ps-status-active {
-        background: #dcfce7;
-        color: #166534;
-        font-size: 10px;
-        font-weight: 700;
-        padding: 2px 7px;
-        border-radius: 999px;
-    }
-
-    .ps-status-inactive {
-        background: #f1f5f9;
-        color: #475569;
-        font-size: 10px;
-        font-weight: 700;
-        padding: 2px 7px;
-        border-radius: 999px;
-    }
-
-    /* Compact Clean Document Table */
-    .ps-table-wrapper {
-        width: 100%;
-        overflow-x: auto;
-        border: 1px solid #e2e8f0;
-        border-radius: 6px;
-        background: #ffffff;
-    }
-
-    .excel-table.table {
-        width: 100%;
-        margin: 0;
-        border-collapse: separate;
-        border-spacing: 0;
-        color: #334155;
-        font-size: 11.5px;
-    }
-
-    .excel-table.table th,
-    .excel-table.table td {
-        border-right: 1px solid #edf0f4;
-        border-bottom: 1px solid #edf0f4;
-        padding: 6px 10px;
-        vertical-align: middle;
-        font-size: 11.5px;
-        line-height: 1.4;
-    }
-
-    .excel-table.table th:last-child,
-    .excel-table.table td:last-child {
-        border-right: none;
-    }
-
-    .excel-table.table tbody tr:last-child td {
-        border-bottom: none;
-    }
-
-    .excel-table.table thead th {
-        background: #f1f5f9 !important;
-        color: #475569 !important;
-        font-size: 11px;
-        font-weight: 700;
-        text-align: left;
-        text-transform: none;
-        letter-spacing: 0;
-        white-space: nowrap;
-        height: 32px;
-    }
-
-    .excel-table.table tbody td {
-        background: #ffffff;
-        color: #475569;
-    }
-
-    .excel-table.table tbody tr:hover td {
-        background: #f8fafc;
-    }
-
-    .ps-unit-pill {
-        display: inline-block;
-        background: #f1f5f9;
-        color: #64748b;
-        border: 1px solid #e2e8f0;
-        font-size: 10px;
-        font-weight: 600;
-        padding: 1px 6px;
-        border-radius: 4px;
-        margin-left: 6px;
-        vertical-align: middle;
-    }
-
-    .ps-file-trigger {
-        background: transparent;
-        border: none;
-        padding: 0;
-        color: #1d4ed8;
-        font-size: 11.5px;
-        font-weight: 500;
-        text-align: left;
-        cursor: pointer;
-        max-width: 240px;
-        display: inline-block;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        vertical-align: middle;
-    }
-
-    .ps-file-trigger:hover {
-        text-decoration: underline;
-    }
-
-    .ps-doc-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        font-size: 10.5px;
-        font-weight: 600;
-        padding: 2px 8px;
-        border-radius: 999px;
-        white-space: nowrap;
-    }
-
-    .ps-doc-badge::before {
-        content: '';
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: currentColor;
-        display: inline-block;
-    }
-
-    .ps-doc-verified { background: #dcfce7; color: #166534; }
-    .ps-doc-pending  { background: #fef3c7; color: #92400e; }
-    .ps-doc-rejected { background: #fee2e2; color: #991b1b; }
-    .ps-doc-empty    { background: #f1f5f9; color: #64748b; }
-
-    /* Three-Dots Action Button & Menu */
-    .detail-button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 26px;
-        height: 26px;
-        border: none;
-        border-radius: 5px;
-        background: transparent;
-        color: #475569;
-        font-size: 13px;
-        cursor: pointer;
-    }
-
-    .detail-button:hover {
-        background: #f1f5f9;
-        color: #1e293b;
-    }
-
-    .ps-upload-mini-btn {
-        height: 25px !important;
-        max-height: 25px !important;
-        padding: 0 8px !important;
-        font-size: 11px !important;
-    }
-
-    .action-menu {
-        min-width: 155px;
-        padding: 4px;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 7px;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-    }
-
-    .action-menu .dropdown-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 9px;
-        border-radius: 5px;
-        color: #334155;
-        font-size: 11.5px;
-    }
-
-    .action-menu .dropdown-item:hover {
-        background: #f1f5f9;
-        color: #1e293b;
-    }
-
-    /* Modals */
-    .ps-modal-meta-box {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 12px 14px;
-        font-size: 12px;
-        line-height: 1.5;
-    }
-
-    .ps-modal-meta-label {
-        font-size: 11px;
-        color: #64748b;
-        font-weight: 600;
-        text-transform: uppercase;
-    }
-
-    .ps-modal-meta-val {
-        font-size: 12px;
-        color: var(--brand-navy);
-        font-weight: 600;
-        word-break: break-word;
-    }
-
-    .ps-preview-frame {
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        background: #f8fafc;
-        overflow: hidden;
-    }
-
-    .ps-confirm-banner {
-        border-radius: 8px;
-        padding: 12px 14px;
-        font-size: 12px;
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-    }
-
-    .ps-confirm-banner.is-verify {
-        background: #f0fdf4;
-        border: 1px solid #bbf7d0;
-        color: #166534;
-    }
-
-    .ps-confirm-banner.is-reject {
-        background: #fef2f2;
-        border: 1px solid #fecaca;
-        color: #991b1b;
-    }
-</style>
 
 <div class="ps-wrapper">
 
-    <div class="ps-summary-card">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    {{-- MODERN HERO OVERVIEW CARD --}}
+    <div class="ps-hero-card">
+        <div class="ps-hero-top">
             <div>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <h2 class="ps-project-title">{{ $project->customer_name }}</h2>
-                    <span class="ps-code-pill">{{ $project->project_code }}</span>
-                    <span class="ps-group-pill">{{ $project->group_name ?? 'Non-Group' }}</span>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <span class="ps-code-tag">{{ $project->project_code }}</span>
+                    <span class="ps-group-tag">{{ $project->group_name ?? 'Non-Group' }}</span>
                 </div>
-
-                <div class="ps-meta-strip">
-                    <span>{{ $periods->count() }} {{ __('Periods') }}</span>
-                    <span>•</span>
-                    <span>{{ $verifiedAllDocs }}/{{ $totalAllDocs }} {{ __('Verified') }}</span>
-                </div>
+                <h2 class="ps-project-title">{{ $project->customer_name }}</h2>
             </div>
 
-            <div class="ps-compliance-inline">
-                <div class="d-flex justify-content-between align-items-baseline gap-2">
-                    <span class="text-secondary fw-semibold" style="font-size: 11px;">{{ __('Compliance') }}</span>
-                    <span class="fw-bold" style="font-size: 14px; color: var(--brand-navy);">{{ $overallCompliance }}%</span>
+            <div class="ps-ring-box">
+                <div class="ps-ring-label">
+                    <svg class="ps-ring-svg" viewBox="0 0 48 48" aria-hidden="true">
+                        <circle cx="24" cy="24" r="{{ $ringRadius }}" fill="none" stroke="#e2e8f0" stroke-width="4.5"></circle>
+                        <circle cx="24" cy="24" r="{{ $ringRadius }}" fill="none" stroke="#0D9488" stroke-width="4.5"
+                                stroke-linecap="round"
+                                stroke-dasharray="{{ $ringCircumference }}"
+                                stroke-dashoffset="{{ $ringOffset }}"></circle>
+                    </svg>
+                    <span class="ps-ring-pct">{{ $overallCompliance }}%</span>
                 </div>
-                <div class="ps-progress">
-                    <div class="ps-progress-bar" style="width: {{ $overallCompliance }}%;"></div>
+                <div>
+                    <div class="fw-bold" style="color: #0f172a; font-size: 12.5px;">{{ __('Compliance') }}</div>
+                    <div class="text-muted" style="font-size: 11px;">{{ $verifiedAllDocs }}/{{ $totalAllDocs }} {{ __('Verified') }}</div>
                 </div>
+            </div>
+        </div>
+
+        <div class="ps-hero-meta">
+            <div class="ps-hero-meta-item">
+                <div class="ps-meta-key">{{ __('Project Code') }}</div>
+                <div class="ps-meta-val" style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace;">{{ $project->project_code }}</div>
+            </div>
+            <div class="ps-hero-meta-item">
+                <div class="ps-meta-key">{{ __('Group') }}</div>
+                <div class="ps-meta-val">{{ $project->group_name ?? '-' }}</div>
+            </div>
+            <div class="ps-hero-meta-item">
+                <div class="ps-meta-key">{{ __('Total Periods') }}</div>
+                <div class="ps-meta-val">{{ $periods->count() }} {{ $periods->count() > 1 ? __('Periods') : __('Period') }}</div>
+            </div>
+            <div class="ps-hero-meta-item">
+                <div class="ps-meta-key">{{ __('AMS PIC') }}</div>
+                <div class="ps-meta-val">{{ $periods->last()?->amsUser?->name ?? '-' }}</div>
             </div>
         </div>
     </div>
 
-    <div class="ps-section-bar">
-        <h5 class="ps-section-title">{{ __('Project Periods & Documents') }}</h5>
+    {{-- UNIFIED PERIOD & DOCUMENTS CARD --}}
+    <div class="ps-docs-card">
+        <div class="ps-docs-topbar">
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <h6 class="fw-bold mb-0" style="color: #0f172a; font-size: 13.5px;">
+                    {{ __('Project Periods & Documents') }}
+                </h6>
+
+                @if($periods->count() > 1)
+                    <ul class="nav ps-period-pills" id="projectPeriodTabs" role="tablist">
+                        @foreach($periods as $pTab)
+                            @php $isActiveTab = $pTab->id === $activePeriodId; @endphp
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link {{ $isActiveTab ? 'active' : '' }}"
+                                        id="period-tab-{{ $pTab->id }}"
+                                        data-bs-toggle="tab"
+                                        data-bs-target="#period-pane-{{ $pTab->id }}"
+                                        type="button"
+                                        role="tab"
+                                        aria-controls="period-pane-{{ $pTab->id }}"
+                                        aria-selected="{{ $isActiveTab ? 'true' : 'false' }}">
+                                    {{ __('Period') }} {{ $pTab->period_number }}
+                                    @if($pTab->year_entered)
+                                        <span class="opacity-75 ms-1">({{ $pTab->year_entered }})</span>
+                                    @endif
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+
+            @if($canEdit)
+                <button type="button"
+                        class="btn btn-sm btn-primary"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#addPeriodCollapse"
+                        aria-expanded="{{ $errors->any() ? 'true' : 'false' }}"
+                        aria-controls="addPeriodCollapse">
+                    <i class="bi bi-plus-lg"></i>
+                    <span>{{ __('Add Period') }}</span>
+                </button>
+            @endif
+        </div>
 
         @if($canEdit)
-            <button type="button"
-                    class="btn btn-sm btn-primary"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#addPeriodCollapse"
-                    aria-expanded="{{ $errors->any() ? 'true' : 'false' }}"
-                    aria-controls="addPeriodCollapse">
-                <i class="bi bi-plus-circle"></i>
-                <span>{{ __('Add Period') }}</span>
-            </button>
+            <div class="collapse {{ $errors->any() ? 'show' : '' }}" id="addPeriodCollapse">
+                <div class="ps-add-period-panel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="fw-bold" style="color: #0f172a; font-size: 12.5px;">{{ __('Add New Period') }}</span>
+                        <button type="button"
+                                class="btn-close shadow-none"
+                                style="font-size: 9px;"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#addPeriodCollapse"
+                                aria-label="Close"></button>
+                    </div>
+
+                    <form id="addPeriodForm" action="{{ route('projects.periods.store', $project) }}" method="POST">
+                        @csrf
+
+                        <div class="row g-2">
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold text-secondary mb-1" style="font-size: 11px;">{{ __('Year Entered') }} *</label>
+                                <input type="number"
+                                       id="addPeriodYearInput"
+                                       name="year_entered"
+                                       class="form-control form-control-sm"
+                                       value="{{ old('year_entered', date('Y')) }}"
+                                       min="2000"
+                                       max="2100"
+                                       required>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold text-secondary mb-1" style="font-size: 11px;">{{ __('AMS PIC') }}</label>
+                                <select name="ams_user_id" class="form-select form-select-sm">
+                                    <option value="">{{ __('Select AMS PIC') }}</option>
+                                    @foreach(\App\Models\User::whereHas('role', fn($q) => $q->where('code', 'AMS'))->orderBy('name')->get() as $user)
+                                        <option value="{{ $user->id }}" @selected(old('ams_user_id') == $user->id)>
+                                            {{ $user->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold text-secondary mb-1" style="font-size: 11px;">{{ __('Start Date') }}</label>
+                                <input type="date" name="start_date" class="form-control form-control-sm" value="{{ old('start_date') }}">
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold text-secondary mb-1" style="font-size: 11px;">{{ __('End Date') }}</label>
+                                <input type="date" name="end_date" class="form-control form-control-sm" value="{{ old('end_date') }}">
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 mt-3">
+                            <button type="button"
+                                    class="btn btn-sm btn-secondary"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#addPeriodCollapse">
+                                {{ __('Cancel') }}
+                            </button>
+                            <button type="button" id="openConfirmAddPeriodBtn" class="btn btn-sm btn-success">
+                                <i class="bi bi-check2"></i>
+                                <span>{{ __('Save Period') }}</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
+
+        @if($periods->isNotEmpty())
+            <div class="tab-content" id="projectPeriodTabContent">
+                @foreach($periods as $period)
+                    @php
+                        $periodDocs = $period->documents->sortBy(fn ($d) => $d->documentType?->sort_order ?? 999)->values();
+                        $periodTotalDocs = $periodDocs->count();
+                        $periodVerifiedDocs = $periodDocs->where('status', 'verified')->count();
+                        $periodCompliance = $periodTotalDocs > 0 ? round(($periodVerifiedDocs / $periodTotalDocs) * 100) : 0;
+                        $isActivePeriod = strtolower((string) $period->status) === 'active';
+                        $isActivePane = $period->id === $activePeriodId;
+                    @endphp
+
+                    <div class="tab-pane fade {{ $isActivePane ? 'show active' : '' }}"
+                         id="period-pane-{{ $period->id }}"
+                         role="tabpanel"
+                         aria-labelledby="period-tab-{{ $period->id }}">
+
+                        <div class="ps-period-subbar">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="fw-bold" style="color: #0f172a;">{{ __('Period') }} {{ $period->period_number }}</span>
+                                <span class="{{ $isActivePeriod ? 'ps-status-pill-active' : 'ps-status-pill-inactive' }}">
+                                    {{ $isActivePeriod ? __('Active') : __('Inactive') }}
+                                </span>
+                                <span class="text-muted">•</span>
+                                <span>{{ __('Year') }}: <strong>{{ $period->year_entered ?? '-' }}</strong></span>
+                                <span class="text-muted">•</span>
+                                <span>{{ __('AMS') }}: <strong>{{ $period->amsUser?->name ?? '-' }}</strong></span>
+                                <span class="text-muted">•</span>
+                                <span>
+                                    <strong>{{ $period->start_date ? $period->start_date->format('d M Y') : '-' }}</strong>
+                                    –
+                                    <strong>{{ $period->end_date ? $period->end_date->format('d M Y') : '-' }}</strong>
+                                </span>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-bold" style="color: #0f172a;">{{ $periodCompliance }}%</span>
+                                <span class="text-muted">({{ $periodVerifiedDocs }}/{{ $periodTotalDocs }})</span>
+                                <div class="ps-progress">
+                                    <div class="ps-progress-bar" style="width: {{ $periodCompliance }}%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ps-table-wrap">
+                            <table class="table ps-clean-table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 44px;">#</th>
+                                        <th>{{ __('Document') }}</th>
+                                        <th style="width: 270px;">{{ __('File') }}</th>
+                                        <th style="width: 145px;">{{ __('Status') }}</th>
+                                        <th style="width: 64px;" class="text-end">{{ __('Action') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($periodDocs as $index => $document)
+                                        @php
+                                            $docStatus = $document->status ?? 'not_uploaded';
+                                            [$badgeClass, $iconChipClass, $iconName, $badgeLabel] = match ($docStatus) {
+                                                'verified' => ['ps-doc-verified', 'is-verified', 'bi-file-earmark-check', __('Verified')],
+                                                'pending'  => ['ps-doc-pending', 'is-pending', 'bi-file-earmark-arrow-up', __('Pending')],
+                                                'rejected' => ['ps-doc-rejected', 'is-rejected', 'bi-file-earmark-x', __('Rejected')],
+                                                default    => ['ps-doc-empty', 'is-empty', 'bi-file-earmark', __('Not Uploaded')],
+                                            };
+
+                                            $unitCode = strtoupper((string) ($document->documentType->responsible_unit_code ?? ''));
+                                            $normalizedRole = strtoupper((string) $userRole);
+                                            $isUploaderOnly = in_array($normalizedRole, ['AMS', 'UB', 'US', 'UO'], true);
+                                            $canUploadDoc = in_array($normalizedRole, ['ADMIN', 'UI'], true)
+                                                || (in_array($normalizedRole, ['AMS', 'UB'], true) && $unitCode === 'AMS')
+                                                || ($normalizedRole === 'US' && $unitCode === 'US')
+                                                || ($normalizedRole === 'UO' && $unitCode === 'UO');
+
+                                            $evidence = $document->currentEvidence;
+                                            $hasFile = $evidence && (!empty($evidence->file_path) || !empty($evidence->external_url));
+                                            $uploadedAt = $evidence?->uploaded_at ?? $evidence?->created_at;
+                                            $uploaderName = $evidence?->uploader?->name;
+                                            $fileName = $evidence?->original_file_name
+                                                ?: ($evidence?->file_path ? basename($evidence->file_path) : ($evidence?->external_url ? 'External Link' : '-'));
+
+                                            $latestVerification = $evidence?->verifications?->sortByDesc('id')->first();
+                                            $latestNote = $latestVerification?->notes;
+
+                                            $previewUrl = $hasFile ? route('projects.evidences.preview', [$project, $evidence]) : '';
+                                            $downloadUrl = $hasFile ? route('projects.evidences.download', [$project, $evidence]) : '';
+                                        @endphp
+                                        <tr>
+                                            <td class="text-muted fw-medium" style="font-variant-numeric: tabular-nums;">{{ $index + 1 }}</td>
+
+                                            <td>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="ps-doc-icon-chip {{ $iconChipClass }}">
+                                                        <i class="bi {{ $iconName }}"></i>
+                                                    </span>
+                                                    <div>
+                                                        <div class="fw-semibold" style="color: #0f172a; line-height: 1.3;">
+                                                            {{ $document->documentType->name ?? '-' }}
+                                                        </div>
+                                                        @if($unitCode)
+                                                            <span class="ps-unit-pill mt-1">{{ $unitCode }}</span>
+                                                        @endif
+                                                    </div>
+                                                </div>
+                                            </td>
+
+                                            <td>
+                                                @if($hasFile)
+                                                    <button type="button"
+                                                            class="ps-file-trigger js-doc-detail-btn"
+                                                            data-bs-toggle="modal"
+                                                            data-bs-target="#documentDetailModal"
+                                                            data-doc-name="{{ $document->documentType->name ?? '-' }}"
+                                                            data-doc-unit="{{ $unitCode ?: '-' }}"
+                                                            data-doc-status="{{ $badgeLabel }}"
+                                                            data-doc-status-class="{{ $badgeClass }}"
+                                                            data-file-name="{{ $fileName }}"
+                                                            data-file-size="{{ $formatFileSize($evidence->file_size) }}"
+                                                            data-file-mime="{{ $evidence->mime_type ?? ($evidence->external_url ? 'External URL' : '-') }}"
+                                                            data-uploaded-at="{{ $uploadedAt ? $uploadedAt->format('d M Y, H:i') : '-' }}"
+                                                            data-preview-url="{{ $previewUrl }}"
+                                                            data-download-url="{{ $downloadUrl }}"
+                                                            data-is-external="{{ !empty($evidence->external_url) && empty($evidence->file_path) ? '1' : '0' }}"
+                                                            data-external-url="{{ $evidence->external_url ?? '' }}"
+                                                            title="{{ $fileName }}">
+                                                        {{ $fileName }}
+                                                    </button>
+                                                    @if($uploadedAt)
+                                                        <div class="text-muted" style="font-size: 10.5px;">
+                                                            {{ $uploadedAt->format('d M Y') }}@if($uploaderName) · {{ $uploaderName }}@endif
+                                                        </div>
+                                                    @endif
+                                                @else
+                                                    <span class="text-muted fst-italic" style="font-size: 11px;">{{ __('No file uploaded yet') }}</span>
+                                                @endif
+                                            </td>
+
+                                            <td>
+                                                <span class="ps-doc-badge {{ $badgeClass }}">{{ $badgeLabel }}</span>
+                                                @if($latestNote)
+                                                    <div class="text-muted text-truncate mt-1" style="font-size: 10.5px; max-width: 155px;" title="{{ $latestNote }}">
+                                                        {{ $latestNote }}
+                                                    </div>
+                                                @endif
+                                            </td>
+
+                                            <td class="text-end">
+                                                @if($isUploaderOnly && $canUploadDoc && !$hasFile)
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-primary ps-upload-mini-btn js-open-upload-modal"
+                                                            data-bs-toggle="modal"
+                                                            data-bs-target="#uploadDocumentModal"
+                                                            data-upload-url="{{ route('projects.documents.upload', [$project, $document]) }}"
+                                                            data-doc-name="{{ $document->documentType->name ?? '-' }}"
+                                                            data-doc-unit="{{ $unitCode ?: '-' }}"
+                                                            data-period-label="{{ __('Period') }} {{ $period->period_number }} ({{ $period->year_entered }})"
+                                                            data-current-file="">
+                                                        <i class="bi bi-upload"></i>
+                                                        <span>{{ __('Upload') }}</span>
+                                                    </button>
+                                                @elseif($hasFile || $canUploadDoc || $canVerify)
+                                                    <div class="dropdown d-inline-block">
+                                                        <button class="detail-button"
+                                                                type="button"
+                                                                data-bs-toggle="dropdown"
+                                                                data-bs-popper-config='{"strategy":"fixed"}'
+                                                                aria-expanded="false"
+                                                                title="{{ __('Action') }}">
+                                                            <i class="bi bi-three-dots-vertical"></i>
+                                                        </button>
+
+                                                        <ul class="dropdown-menu dropdown-menu-end action-menu">
+                                                            @if($hasFile)
+                                                                <li>
+                                                                    <button type="button"
+                                                                            class="dropdown-item js-doc-detail-btn"
+                                                                            data-bs-toggle="modal"
+                                                                            data-bs-target="#documentDetailModal"
+                                                                            data-doc-name="{{ $document->documentType->name ?? '-' }}"
+                                                                            data-doc-unit="{{ $unitCode ?: '-' }}"
+                                                                            data-doc-status="{{ $badgeLabel }}"
+                                                                            data-doc-status-class="{{ $badgeClass }}"
+                                                                            data-file-name="{{ $fileName }}"
+                                                                            data-file-size="{{ $formatFileSize($evidence->file_size) }}"
+                                                                            data-file-mime="{{ $evidence->mime_type ?? ($evidence->external_url ? 'External URL' : '-') }}"
+                                                                            data-uploaded-at="{{ $uploadedAt ? $uploadedAt->format('d M Y, H:i') : '-' }}"
+                                                                            data-preview-url="{{ $previewUrl }}"
+                                                                            data-download-url="{{ $downloadUrl }}"
+                                                                            data-is-external="{{ !empty($evidence->external_url) && empty($evidence->file_path) ? '1' : '0' }}"
+                                                                            data-external-url="{{ $evidence->external_url ?? '' }}">
+                                                                        <i class="bi bi-eye text-primary"></i>
+                                                                        <span>{{ __('Detail') }}</span>
+                                                                    </button>
+                                                                </li>
+
+                                                                <li>
+                                                                    <a class="dropdown-item" href="{{ $downloadUrl }}">
+                                                                        <i class="bi bi-download text-success"></i>
+                                                                        <span>{{ __('Download') }}</span>
+                                                                    </a>
+                                                                </li>
+                                                            @endif
+
+                                                            @if($canUploadDoc)
+                                                                <li>
+                                                                    <button type="button"
+                                                                            class="dropdown-item js-open-upload-modal"
+                                                                            data-bs-toggle="modal"
+                                                                            data-bs-target="#uploadDocumentModal"
+                                                                            data-upload-url="{{ route('projects.documents.upload', [$project, $document]) }}"
+                                                                            data-doc-name="{{ $document->documentType->name ?? '-' }}"
+                                                                            data-doc-unit="{{ $unitCode ?: '-' }}"
+                                                                            data-period-label="{{ __('Period') }} {{ $period->period_number }} ({{ $period->year_entered }})"
+                                                                            data-current-file="{{ $hasFile ? $fileName : '' }}">
+                                                                        <i class="bi bi-cloud-arrow-up text-primary"></i>
+                                                                        <span>{{ $hasFile ? __('Replace File') : __('Upload File') }}</span>
+                                                                    </button>
+                                                                </li>
+                                                            @endif
+
+                                                            @if($canVerify)
+                                                                @if($hasFile || $canUploadDoc)
+                                                                    <li><hr class="dropdown-divider my-1"></li>
+                                                                @endif
+                                                                <li>
+                                                                    <button type="button"
+                                                                            class="dropdown-item js-open-verify-modal"
+                                                                            data-decision="verified"
+                                                                            data-bs-toggle="modal"
+                                                                            data-bs-target="#verifyDocumentModal"
+                                                                            data-verify-url="{{ route('projects.documents.verify', [$project, $document]) }}"
+                                                                            data-doc-name="{{ $document->documentType->name ?? '-' }}"
+                                                                            data-doc-unit="{{ $unitCode ?: '-' }}"
+                                                                            data-file-name="{{ $hasFile ? $fileName : '' }}"
+                                                                            data-uploader="{{ $uploaderName ?? '' }}"
+                                                                            data-preview-url="{{ $previewUrl }}">
+                                                                        <i class="bi bi-patch-check text-success"></i>
+                                                                        <span>{{ __('Verify') }}</span>
+                                                                    </button>
+                                                                </li>
+                                                                <li>
+                                                                    <button type="button"
+                                                                            class="dropdown-item text-danger js-open-verify-modal"
+                                                                            data-decision="rejected"
+                                                                            data-bs-toggle="modal"
+                                                                            data-bs-target="#verifyDocumentModal"
+                                                                            data-verify-url="{{ route('projects.documents.verify', [$project, $document]) }}"
+                                                                            data-doc-name="{{ $document->documentType->name ?? '-' }}"
+                                                                            data-doc-unit="{{ $unitCode ?: '-' }}"
+                                                                            data-file-name="{{ $hasFile ? $fileName : '' }}"
+                                                                            data-uploader="{{ $uploaderName ?? '' }}"
+                                                                            data-preview-url="{{ $previewUrl }}">
+                                                                        <i class="bi bi-x-circle text-danger"></i>
+                                                                        <span>{{ __('Reject') }}</span>
+                                                                    </button>
+                                                                </li>
+                                                            @endif
+                                                        </ul>
+                                                    </div>
+                                                @else
+                                                    <span class="text-muted">-</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="text-center py-4 text-secondary">
+                                                {{ __('No documents available in this period.') }}
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <div class="text-center py-5 text-secondary">
+                <i class="bi bi-calendar-x fs-4 d-block mb-1"></i>
+                <div class="fw-semibold" style="color: #0f172a;">{{ __('No periods found') }}</div>
+            </div>
         @endif
     </div>
-
-    @if($canEdit)
-        <div class="collapse {{ $errors->any() ? 'show' : '' }}" id="addPeriodCollapse">
-            <div class="ps-period-card" style="border-top: 3px solid var(--brand-teal);">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h6 class="fw-bold mb-0" style="color: var(--brand-navy); font-size: 14px;">
-                        {{ __('Add New Period') }}
-                    </h6>
-                    <button type="button"
-                            class="btn-close shadow-none"
-                            style="font-size: 10px;"
-                            data-bs-toggle="collapse"
-                            data-bs-target="#addPeriodCollapse"
-                            aria-label="Close"></button>
-                </div>
-
-                <form id="addPeriodForm" action="{{ route('projects.periods.store', $project) }}" method="POST">
-                    @csrf
-
-                    <div class="row g-3">
-                        <div class="col-md-3">
-                            <label class="form-label fw-semibold text-secondary mb-1" style="font-size: 12px;">{{ __('Year Entered') }} *</label>
-                            <input type="number"
-                                   id="addPeriodYearInput"
-                                   name="year_entered"
-                                   class="form-control form-control-sm"
-                                   value="{{ old('year_entered', date('Y')) }}"
-                                   min="2000"
-                                   max="2100"
-                                   required>
-                        </div>
-
-                        <div class="col-md-3">
-                            <label class="form-label fw-semibold text-secondary mb-1" style="font-size: 12px;">{{ __('AMS PIC') }}</label>
-                            <select name="ams_user_id" class="form-select form-select-sm">
-                                <option value="">{{ __('Select AMS PIC') }}</option>
-                                @foreach(\App\Models\User::whereHas('role', fn($q) => $q->where('code', 'AMS'))->orderBy('name')->get() as $user)
-                                    <option value="{{ $user->id }}" @selected(old('ams_user_id') == $user->id)>
-                                        {{ $user->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div class="col-md-3">
-                            <label class="form-label fw-semibold text-secondary mb-1" style="font-size: 12px;">{{ __('Start Date') }}</label>
-                            <input type="date" name="start_date" class="form-control form-control-sm" value="{{ old('start_date') }}">
-                        </div>
-
-                        <div class="col-md-3">
-                            <label class="form-label fw-semibold text-secondary mb-1" style="font-size: 12px;">{{ __('End Date') }}</label>
-                            <input type="date" name="end_date" class="form-control form-control-sm" value="{{ old('end_date') }}">
-                        </div>
-                    </div>
-
-                    <div class="d-flex justify-content-end gap-2 mt-3">
-                        <button type="button"
-                                class="btn btn-sm btn-secondary"
-                                data-bs-toggle="collapse"
-                                data-bs-target="#addPeriodCollapse">
-                            {{ __('Cancel') }}
-                        </button>
-                        <button type="button" id="openConfirmAddPeriodBtn" class="btn btn-sm btn-success">
-                            <i class="bi bi-check2-circle"></i>
-                            <span>{{ __('Save Period') }}</span>
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    @endif
-
-    @forelse($periods as $period)
-        @php
-            $periodDocs = $period->documents->sortBy(fn ($d) => $d->documentType?->sort_order ?? 999)->values();
-            $periodTotalDocs = $periodDocs->count();
-            $periodVerifiedDocs = $periodDocs->where('status', 'verified')->count();
-            $periodCompliance = $periodTotalDocs > 0 ? round(($periodVerifiedDocs / $periodTotalDocs) * 100) : 0;
-            $isActivePeriod = strtolower((string) $period->status) === 'active';
-        @endphp
-
-        <div class="ps-period-card">
-            <div class="ps-period-header">
-                <div>
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <span class="ps-period-title">{{ __('Period') }} {{ $period->period_number }}</span>
-                        <span class="{{ $isActivePeriod ? 'ps-status-active' : 'ps-status-inactive' }}">
-                            {{ $isActivePeriod ? __('Active') : __('Inactive') }}
-                        </span>
-                    </div>
-
-                    <div class="ps-period-meta">
-                        <span>{{ __('Year') }}: <strong>{{ $period->year_entered ?? '-' }}</strong></span>
-                        <span>•</span>
-                        <span>{{ __('AMS') }}: <strong>{{ $period->amsUser?->name ?? '-' }}</strong></span>
-                        <span>•</span>
-                        <span>
-                            <strong>{{ $period->start_date ? $period->start_date->format('d M Y') : '-' }}</strong>
-                            –
-                            <strong>{{ $period->end_date ? $period->end_date->format('d M Y') : '-' }}</strong>
-                        </span>
-                    </div>
-                </div>
-
-                <div class="text-md-end" style="min-width: 105px;">
-                    <div style="font-size: 11.5px; font-weight: 700; color: var(--brand-navy);">
-                        {{ $periodCompliance }}%
-                        <span class="text-secondary fw-normal">({{ $periodVerifiedDocs }}/{{ $periodTotalDocs }})</span>
-                    </div>
-                    <div class="ps-progress" style="height: 4px;">
-                        <div class="ps-progress-bar" style="width: {{ $periodCompliance }}%;"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="ps-table-wrapper">
-                <table class="table excel-table align-middle">
-                    <thead>
-                        <tr>
-                            <th style="width: 38px;" class="text-center">{{ __('No') }}</th>
-                            <th>{{ __('Document') }}</th>
-                            <th style="width: 260px;">{{ __('File') }}</th>
-                            <th style="width: 120px;">{{ __('Status') }}</th>
-                            <th style="width: 56px;" class="text-center">{{ __('Action') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($periodDocs as $index => $document)
-                            @php
-                                $docStatus = $document->status ?? 'not_uploaded';
-                                [$badgeClass, $badgeLabel] = match ($docStatus) {
-                                    'verified' => ['ps-doc-verified', __('Verified')],
-                                    'pending'  => ['ps-doc-pending', __('Pending')],
-                                    'rejected' => ['ps-doc-rejected', __('Rejected')],
-                                    default    => ['ps-doc-empty', __('Not Uploaded')],
-                                };
-
-                                $unitCode = strtoupper((string) ($document->documentType->responsible_unit_code ?? ''));
-                                $normalizedRole = strtoupper((string) $userRole);
-                                $isUploaderOnly = in_array($normalizedRole, ['AMS', 'UB', 'US', 'UO'], true);
-                                $canUploadDoc = in_array($normalizedRole, ['ADMIN', 'UI'], true)
-                                    || (in_array($normalizedRole, ['AMS', 'UB'], true) && $unitCode === 'AMS')
-                                    || ($normalizedRole === 'US' && $unitCode === 'US')
-                                    || ($normalizedRole === 'UO' && $unitCode === 'UO');
-
-                                $evidence = $document->currentEvidence;
-                                $hasFile = $evidence && (!empty($evidence->file_path) || !empty($evidence->external_url));
-                                $uploadedAt = $evidence?->uploaded_at ?? $evidence?->created_at;
-                                $uploaderName = $evidence?->uploader?->name;
-                                $fileName = $evidence?->original_file_name
-                                    ?: ($evidence?->file_path ? basename($evidence->file_path) : ($evidence?->external_url ? 'External Link' : '-'));
-
-                                $latestVerification = $evidence?->verifications?->sortByDesc('id')->first();
-                                $latestNote = $latestVerification?->notes;
-
-                                $previewUrl = $hasFile ? route('projects.evidences.preview', [$project, $evidence]) : '';
-                                $downloadUrl = $hasFile ? route('projects.evidences.download', [$project, $evidence]) : '';
-                            @endphp
-                            <tr>
-                                <td class="text-center text-muted">{{ $index + 1 }}</td>
-
-                                <td>
-                                    <span class="fw-semibold" style="color: #1e293b;">{{ $document->documentType->name ?? '-' }}</span>
-                                    @if($unitCode)
-                                        <span class="ps-unit-pill">{{ $unitCode }}</span>
-                                    @endif
-                                </td>
-
-                                <td>
-                                    @if($hasFile)
-                                        <button type="button"
-                                                class="ps-file-trigger js-doc-detail-btn"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#documentDetailModal"
-                                                data-doc-name="{{ $document->documentType->name ?? '-' }}"
-                                                data-doc-unit="{{ $unitCode ?: '-' }}"
-                                                data-doc-status="{{ $badgeLabel }}"
-                                                data-doc-status-class="{{ $badgeClass }}"
-                                                data-file-name="{{ $fileName }}"
-                                                data-file-size="{{ $formatFileSize($evidence->file_size) }}"
-                                                data-file-mime="{{ $evidence->mime_type ?? ($evidence->external_url ? 'External URL' : '-') }}"
-                                                data-uploaded-at="{{ $uploadedAt ? $uploadedAt->format('d M Y, H:i') : '-' }}"
-                                                data-preview-url="{{ $previewUrl }}"
-                                                data-download-url="{{ $downloadUrl }}"
-                                                data-is-external="{{ !empty($evidence->external_url) && empty($evidence->file_path) ? '1' : '0' }}"
-                                                data-external-url="{{ $evidence->external_url ?? '' }}"
-                                                title="{{ $fileName }}">
-                                            {{ $fileName }}
-                                        </button>
-                                        @if($uploadedAt)
-                                            <div class="text-muted" style="font-size: 10px;">
-                                                {{ $uploadedAt->format('d M Y') }}@if($uploaderName) • {{ $uploaderName }}@endif
-                                            </div>
-                                        @endif
-                                    @else
-                                        <span class="text-muted">-</span>
-                                    @endif
-                                </td>
-
-                                <td>
-                                    <span class="ps-doc-badge {{ $badgeClass }}">{{ $badgeLabel }}</span>
-                                    @if($latestNote)
-                                        <div class="text-muted text-truncate mt-1" style="font-size: 10px; max-width: 145px;" title="{{ $latestNote }}">
-                                            {{ $latestNote }}
-                                        </div>
-                                    @endif
-                                </td>
-
-                                <td class="text-center">
-                                    @if($isUploaderOnly && $canUploadDoc && !$hasFile)
-                                        <button type="button"
-                                                class="btn btn-sm btn-primary ps-upload-mini-btn js-open-upload-modal"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#uploadDocumentModal"
-                                                data-upload-url="{{ route('projects.documents.upload', [$project, $document]) }}"
-                                                data-doc-name="{{ $document->documentType->name ?? '-' }}"
-                                                data-doc-unit="{{ $unitCode ?: '-' }}"
-                                                data-period-label="{{ __('Period') }} {{ $period->period_number }} ({{ $period->year_entered }})"
-                                                data-current-file="">
-                                            <i class="bi bi-upload"></i>
-                                            <span>{{ __('Upload') }}</span>
-                                        </button>
-                                    @elseif($hasFile || $canUploadDoc || $canVerify)
-                                        <div class="dropdown">
-                                            <button class="detail-button"
-                                                    type="button"
-                                                    data-bs-toggle="dropdown"
-                                                    data-bs-popper-config='{"strategy":"fixed"}'
-                                                    aria-expanded="false"
-                                                    title="{{ __('Action') }}">
-                                                <i class="bi bi-three-dots-vertical"></i>
-                                            </button>
-
-                                            <ul class="dropdown-menu dropdown-menu-end action-menu">
-                                                @if($hasFile)
-                                                    <li>
-                                                        <button type="button"
-                                                                class="dropdown-item js-doc-detail-btn"
-                                                                data-bs-toggle="modal"
-                                                                data-bs-target="#documentDetailModal"
-                                                                data-doc-name="{{ $document->documentType->name ?? '-' }}"
-                                                                data-doc-unit="{{ $unitCode ?: '-' }}"
-                                                                data-doc-status="{{ $badgeLabel }}"
-                                                                data-doc-status-class="{{ $badgeClass }}"
-                                                                data-file-name="{{ $fileName }}"
-                                                                data-file-size="{{ $formatFileSize($evidence->file_size) }}"
-                                                                data-file-mime="{{ $evidence->mime_type ?? ($evidence->external_url ? 'External URL' : '-') }}"
-                                                                data-uploaded-at="{{ $uploadedAt ? $uploadedAt->format('d M Y, H:i') : '-' }}"
-                                                                data-preview-url="{{ $previewUrl }}"
-                                                                data-download-url="{{ $downloadUrl }}"
-                                                                data-is-external="{{ !empty($evidence->external_url) && empty($evidence->file_path) ? '1' : '0' }}"
-                                                                data-external-url="{{ $evidence->external_url ?? '' }}">
-                                                            <i class="bi bi-eye text-primary"></i>
-                                                            <span>{{ __('Detail') }}</span>
-                                                        </button>
-                                                    </li>
-
-                                                    <li>
-                                                        <a class="dropdown-item" href="{{ $downloadUrl }}">
-                                                            <i class="bi bi-download text-success"></i>
-                                                            <span>{{ __('Download') }}</span>
-                                                        </a>
-                                                    </li>
-                                                @endif
-
-                                                @if($canUploadDoc)
-                                                    <li>
-                                                        <button type="button"
-                                                                class="dropdown-item js-open-upload-modal"
-                                                                data-bs-toggle="modal"
-                                                                data-bs-target="#uploadDocumentModal"
-                                                                data-upload-url="{{ route('projects.documents.upload', [$project, $document]) }}"
-                                                                data-doc-name="{{ $document->documentType->name ?? '-' }}"
-                                                                data-doc-unit="{{ $unitCode ?: '-' }}"
-                                                                data-period-label="{{ __('Period') }} {{ $period->period_number }} ({{ $period->year_entered }})"
-                                                                data-current-file="{{ $hasFile ? $fileName : '' }}">
-                                                            <i class="bi bi-cloud-arrow-up text-primary"></i>
-                                                            <span>{{ $hasFile ? __('Replace File') : __('Upload File') }}</span>
-                                                        </button>
-                                                    </li>
-                                                @endif
-
-                                                @if($canVerify)
-                                                    @if($hasFile || $canUploadDoc)
-                                                        <li><hr class="dropdown-divider my-1"></li>
-                                                    @endif
-                                                    <li>
-                                                        <button type="button"
-                                                                class="dropdown-item js-open-verify-modal"
-                                                                data-decision="verified"
-                                                                data-bs-toggle="modal"
-                                                                data-bs-target="#verifyDocumentModal"
-                                                                data-verify-url="{{ route('projects.documents.verify', [$project, $document]) }}"
-                                                                data-doc-name="{{ $document->documentType->name ?? '-' }}"
-                                                                data-doc-unit="{{ $unitCode ?: '-' }}"
-                                                                data-file-name="{{ $hasFile ? $fileName : '' }}"
-                                                                data-uploader="{{ $uploaderName ?? '' }}"
-                                                                data-preview-url="{{ $previewUrl }}">
-                                                            <i class="bi bi-patch-check text-success"></i>
-                                                            <span>{{ __('Verify') }}</span>
-                                                        </button>
-                                                    </li>
-                                                    <li>
-                                                        <button type="button"
-                                                                class="dropdown-item text-danger js-open-verify-modal"
-                                                                data-decision="rejected"
-                                                                data-bs-toggle="modal"
-                                                                data-bs-target="#verifyDocumentModal"
-                                                                data-verify-url="{{ route('projects.documents.verify', [$project, $document]) }}"
-                                                                data-doc-name="{{ $document->documentType->name ?? '-' }}"
-                                                                data-doc-unit="{{ $unitCode ?: '-' }}"
-                                                                data-file-name="{{ $hasFile ? $fileName : '' }}"
-                                                                data-uploader="{{ $uploaderName ?? '' }}"
-                                                                data-preview-url="{{ $previewUrl }}">
-                                                            <i class="bi bi-x-circle text-danger"></i>
-                                                            <span>{{ __('Reject') }}</span>
-                                                        </button>
-                                                    </li>
-                                                @endif
-                                            </ul>
-                                        </div>
-                                    @else
-                                        <span class="text-muted">-</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="text-center py-3 text-secondary">
-                                    {{ __('No documents available in this period.') }}
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    @empty
-        <div class="ps-period-card text-center py-4">
-            <i class="bi bi-calendar-x fs-4 text-secondary d-block mb-1"></i>
-            <div class="fw-bold" style="color: var(--brand-navy); font-size: 13px;">{{ __('No periods found') }}</div>
-        </div>
-    @endforelse
 
 </div>
 
@@ -829,7 +525,7 @@
             <div class="modal-header border-bottom py-3 px-4" style="background: #F8FAFC;">
                 <div>
                     <h6 class="modal-title fw-bold mb-0" id="documentDetailModalLabel" style="color: var(--brand-navy); font-size: 14px;">
-                        Document Detail
+                        {{ __('Document Detail') }}
                     </h6>
                     <div class="d-flex align-items-center gap-2 mt-1">
                         <span id="modalDocUnit" class="ps-unit-pill">-</span>
@@ -843,19 +539,19 @@
                 <div class="ps-modal-meta-box mb-3">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <div class="ps-modal-meta-label">File Name</div>
+                            <div class="ps-modal-meta-label">{{ __('File Name') }}</div>
                             <div class="ps-modal-meta-val mt-1" id="modalFileName">-</div>
                         </div>
                         <div class="col-md-3 col-6">
-                            <div class="ps-modal-meta-label">Size</div>
+                            <div class="ps-modal-meta-label">{{ __('Size') }}</div>
                             <div class="ps-modal-meta-val mt-1" id="modalFileSize">-</div>
                         </div>
                         <div class="col-md-3 col-6">
-                            <div class="ps-modal-meta-label">Type</div>
+                            <div class="ps-modal-meta-label">{{ __('Type') }}</div>
                             <div class="ps-modal-meta-val mt-1" id="modalFileMime">-</div>
                         </div>
                         <div class="col-md-6">
-                            <div class="ps-modal-meta-label">Upload Date</div>
+                            <div class="ps-modal-meta-label">{{ __('Upload Date') }}</div>
                             <div class="ps-modal-meta-val mt-1" id="modalUploadedAt">-</div>
                         </div>
                     </div>
@@ -865,13 +561,13 @@
             </div>
 
             <div class="modal-footer border-top py-2 px-4 d-flex justify-content-between">
-                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ __('Close') }}</button>
                 <div class="d-flex gap-2">
                     <a href="#" id="modalOpenTabBtn" target="_blank" rel="noopener" class="btn btn-sm btn-secondary hover-underline">
                         {{ __('Open Tab') }}
                     </a>
                     <a href="#" id="modalDownloadBtn" class="btn btn-sm btn-primary">
-                        <i class="bi bi-download"></i> Download
+                        <i class="bi bi-download"></i> {{ __('Download') }}
                     </a>
                 </div>
             </div>
@@ -889,7 +585,7 @@
                 <div class="modal-header border-bottom py-3 px-4" style="background: #F8FAFC;">
                     <div>
                         <h6 class="modal-title fw-bold mb-0" id="showUploadModalTitle" style="color: var(--brand-navy); font-size: 14px;">
-                            Upload Document
+                            {{ __('Upload Document') }}
                         </h6>
                         <small class="text-secondary" id="showUploadModalSubtitle">-</small>
                     </div>
@@ -898,29 +594,58 @@
 
                 <div class="modal-body p-4" style="font-size: 12px;">
                     <div id="showUploadCurrentNotice" class="alert alert-light border py-2 px-3 mb-3 d-none">
-                        Current file: <strong id="showUploadCurrentName"></strong>
+                        {{ __('Current file:') }} <strong id="showUploadCurrentName"></strong>
                     </div>
 
                     <div class="mb-3">
                         <label for="showUploadFileInput" class="form-label fw-semibold text-secondary mb-1">
-                            Select File (Max 20 MB)
+                            {{ __('Select File (Max 20 MB)') }}
                         </label>
-                        <input type="file"
-                               id="showUploadFileInput"
-                               name="file"
-                               class="form-control form-control-sm"
-                               accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.zip">
+                        <div class="upload-dropzone js-upload-dropzone" id="showUploadDropzone">
+                            <input type="file"
+                                   id="showUploadFileInput"
+                                   name="file"
+                                   class="upload-dropzone-input"
+                                   accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.zip">
+
+                            <div class="upload-dropzone-empty js-dropzone-empty">
+                                <div class="upload-dropzone-icon">
+                                    <i class="bi bi-cloud-arrow-up"></i>
+                                </div>
+                                <div class="upload-dropzone-title">
+                                    {{ __('Drag & drop file here, or') }} <span>{{ __('Browse') }}</span>
+                                </div>
+                                <div class="upload-dropzone-hint">
+                                    PDF, Word, Excel, PowerPoint, Image, ZIP • Max 20 MB
+                                </div>
+                            </div>
+
+                            <div class="upload-dropzone-file js-dropzone-file d-none">
+                                <div class="upload-dropzone-file-icon">
+                                    <i class="bi bi-file-earmark-check-fill"></i>
+                                </div>
+                                <div class="upload-dropzone-file-info">
+                                    <div class="upload-dropzone-file-name js-dropzone-filename">-</div>
+                                    <div class="upload-dropzone-file-size js-dropzone-filesize">-</div>
+                                </div>
+                                <button type="button" class="upload-dropzone-clear js-dropzone-clear" title="{{ __('Remove file') }}">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+
+                            <div class="upload-dropzone-error js-dropzone-error d-none"></div>
+                        </div>
                     </div>
 
                     <div class="d-flex align-items-center gap-2 my-3">
                         <hr class="flex-grow-1 m-0" style="border-color: #E2E8F0;">
-                        <span class="text-muted fw-semibold" style="font-size: 11px;">OR EXTERNAL URL</span>
+                        <span class="text-muted fw-semibold" style="font-size: 11px;">{{ __('OR EXTERNAL URL') }}</span>
                         <hr class="flex-grow-1 m-0" style="border-color: #E2E8F0;">
                     </div>
 
                     <div>
                         <label for="showUploadExternalUrlInput" class="form-label fw-semibold text-secondary mb-1">
-                            Document URL
+                            {{ __('Document URL') }}
                         </label>
                         <input type="url"
                                id="showUploadExternalUrlInput"
@@ -929,7 +654,7 @@
                                placeholder="https://...">
                     </div>
 
-                                    <div class="mt-3 p-2 rounded-2 border text-secondary" style="background: #F8FAFC; font-size: 11px;">
+                    <div class="mt-3 p-2 rounded-2 border text-secondary" style="background: #F8FAFC; font-size: 11px;">
                         <i class="bi bi-bell me-1 text-primary"></i>
                         {{ __('After uploading, status becomes Pending and a notification is sent to UI for verification.') }}
                     </div>
@@ -952,17 +677,17 @@
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
                 <div class="modal-header border-bottom py-3 px-4" style="background: #F8FAFC;">
                     <h6 class="modal-title fw-bold mb-0" style="color: var(--brand-navy); font-size: 14px;">
-                        <i class="bi bi-calendar-plus me-1 text-primary"></i> Confirm Add Period
+                        <i class="bi bi-calendar-plus me-1 text-primary"></i> {{ __('Confirm Add Period') }}
                     </h6>
                     <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body px-4 py-3" style="font-size: 12.5px;">
-                    Add a new period to <strong>{{ $project->project_code }}</strong> for year <strong id="confirmAddPeriodYear">-</strong>?
+                    {{ __('Add New Period') }} — <strong>{{ $project->project_code }}</strong> ({{ __('Year') }} <strong id="confirmAddPeriodYear">-</strong>)?
                 </div>
                 <div class="modal-footer border-top py-2 px-4">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
                     <button type="button" id="confirmAddPeriodSubmitBtn" class="btn btn-sm btn-success">
-                        <i class="bi bi-check2-circle"></i> Save Period
+                        <i class="bi bi-check2-circle"></i> {{ __('Save Period') }}
                     </button>
                 </div>
             </div>
@@ -1121,6 +846,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const uploadCurrentNotice = document.getElementById('showUploadCurrentNotice');
     const uploadCurrentName = document.getElementById('showUploadCurrentName');
     const uploadFileInput = document.getElementById('showUploadFileInput');
+    const uploadDropzone = document.getElementById('showUploadDropzone');
     const uploadUrlInput = document.getElementById('showUploadExternalUrlInput');
 
     document.querySelectorAll('.js-open-upload-modal').forEach(function (btn) {
@@ -1129,7 +855,8 @@ document.addEventListener('DOMContentLoaded', function () {
             if (uploadForm) uploadForm.action = d.uploadUrl || '';
             if (uploadTitle) uploadTitle.textContent = 'Upload: ' + (d.docName || 'Document');
             if (uploadSubtitle) uploadSubtitle.textContent = (d.periodLabel || '') + ' • Unit: ' + (d.docUnit || '-');
-            if (uploadFileInput) uploadFileInput.value = '';
+            if (uploadDropzone) uploadDropzone.dispatchEvent(new Event('dropzone:reset'));
+            else if (uploadFileInput) uploadFileInput.value = '';
             if (uploadUrlInput) uploadUrlInput.value = '';
 
             if (uploadCurrentNotice && uploadCurrentName) {

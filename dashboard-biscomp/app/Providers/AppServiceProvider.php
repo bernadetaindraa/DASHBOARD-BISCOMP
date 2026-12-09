@@ -16,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        View::composer('layouts.navbar', function ($view) {
+        View::composer('layouts.partials.navbar', function ($view) {
             $user = auth()->user();
             $role = $user?->role?->code;
             $notifications = collect();
@@ -120,9 +120,11 @@ class AppServiceProvider extends ServiceProvider
                             'type' => 'rejected',
                             'icon' => 'bi-x-circle',
                             'color' => 'danger',
-                            'title' => 'Ditolak UI: ' . $item->doc_name,
+                            'title' => __('Rejected by UI: :doc', ['doc' => $item->doc_name]),
                             'message' => $item->project_code . ' (P' . $item->period_number . ') • ' . $item->customer_name,
-                            'meta' => $note ? 'Catatan: ' . $note : 'Perlu upload ulang dokumen',
+                            'meta' => $note
+                                ? __('Notes: :note', ['note' => $note])
+                                : __('Document re-upload required'),
                             'url' => route('projects.show', $item->project_id),
                         ]);
                     }
@@ -159,16 +161,19 @@ class AppServiceProvider extends ServiceProvider
                         $endDate = Carbon::parse($item->end_date)->startOfDay();
                         $daysLeft = (int) $today->diffInDays($endDate, false);
                         $deadlineText = $daysLeft < 0
-                            ? abs($daysLeft) . ' hari lewat deadline'
-                            : ($daysLeft === 0 ? 'Berakhir hari ini' : $daysLeft . ' hari lagi');
+                            ? __(':days days overdue', ['days' => abs($daysLeft)])
+                            : ($daysLeft === 0 ? __('Ends today') : __(':days days left', ['days' => $daysLeft]));
 
                         $notifications->push([
                             'type' => 'deadline',
                             'icon' => 'bi-cloud-arrow-up',
                             'color' => $daysLeft <= 7 ? 'danger' : 'primary',
-                            'title' => $item->missing_count . ' Dokumen AMS Belum Diunggah (' . $item->project_code . ')',
-                            'message' => $item->customer_name . ' • Period ' . $item->period_number,
-                            'meta' => $deadlineText . ' (' . $endDate->format('d M Y') . ')',
+                            'title' => __(':count AMS Documents Not Uploaded (:project)', [
+                                'count' => $item->missing_count,
+                                'project' => $item->project_code,
+                            ]),
+                            'message' => $item->customer_name . ' • ' . __('Period') . ' ' . $item->period_number,
+                            'meta' => $deadlineText . ' (' . $endDate->translatedFormat('d M Y') . ')',
                             'url' => route('projects.show', $item->project_id),
                         ]);
                     }
@@ -217,14 +222,14 @@ class AppServiceProvider extends ServiceProvider
                             : null;
 
                         $meta = $isRejected
-                            ? ($note ? 'Catatan UI: ' . $note : 'Ditolak UI — perlu upload ulang')
-                            : ($item->end_date ? 'Berakhir ' . Carbon::parse($item->end_date)->format('d M Y') : 'Unit ' . $role);
+                            ? ($note ? __('UI Notes: :note', ['note' => $note]) : __('Rejected by UI — re-upload required'))
+                            : ($item->end_date ? __('Ends :date', ['date' => Carbon::parse($item->end_date)->translatedFormat('d M Y')]) : __('Unit :unit', ['unit' => $role]));
 
                         $notifications->push([
                             'type' => 'unit_doc',
                             'icon' => $isRejected ? 'bi-x-circle' : 'bi-cloud-arrow-up',
                             'color' => $isRejected ? 'danger' : 'warning',
-                            'title' => ($isRejected ? 'Ditolak UI' : 'Upload Diperlukan') . ' (' . $role . '): ' . $item->doc_name,
+                            'title' => ($isRejected ? __('Rejected by UI') : __('Upload Required')) . ' (' . $role . '): ' . $item->doc_name,
                             'message' => $item->project_code . ' (P' . $item->period_number . ') • ' . $item->customer_name,
                             'meta' => $meta,
                             'url' => route('projects.show', $item->project_id),
@@ -263,13 +268,19 @@ class AppServiceProvider extends ServiceProvider
                         ->get();
 
                     foreach ($riskRows as $item) {
+                        $statusLabel = match ($item->status) {
+                            'rejected' => __('Rejected'),
+                            'pending' => __('Pending'),
+                            'not_uploaded' => __('Not Uploaded'),
+                            default => __(ucfirst(str_replace('_', ' ', (string) $item->status))),
+                        };
                         $notifications->push([
                             'type' => 'risk',
                             'icon' => 'bi-shield-exclamation',
                             'color' => $item->status === 'rejected' ? 'danger' : 'warning',
-                            'title' => $item->doc_name . ' (' . ucfirst(str_replace('_', ' ', $item->status)) . ')',
+                            'title' => $item->doc_name . ' (' . $statusLabel . ')',
                             'message' => $item->project_code . ' (P' . $item->period_number . ') • ' . $item->customer_name,
-                            'meta' => 'Compliance attention required',
+                            'meta' => __('Compliance attention required'),
                             'url' => route('projects.show', $item->project_id),
                         ]);
                     }

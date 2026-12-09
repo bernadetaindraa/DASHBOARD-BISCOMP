@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Dashboard\DashboardController;
+use App\Http\Controllers\UI\AnnualReportController;
 use App\Http\Controllers\UI\DocumentVerificationController;
 use App\Http\Controllers\UI\ProjectController;
 
@@ -28,15 +29,16 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
-    // Khusus ADMIN & UI: manajemen proyek, periode, lead time, activity log, dan verifikasi dokumen
+    // Khusus ADMIN & UI: manajemen proyek, periode, lead time, activity log, verifikasi dokumen, dan laporan tahunan
     Route::middleware('role:ADMIN,UI')->group(function () {
+        Route::get('/reports/annual-export', [AnnualReportController::class, 'export'])->name('reports.annual.export');
         Route::get('/verifications', [DocumentVerificationController::class, 'index'])->name('verifications.index');
         Route::get('/activity-logs', [ProjectController::class, 'allActivityLogs'])->name('activity-logs.index');
         Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
         Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
         Route::get('/projects/{project}/edit', [ProjectController::class, 'edit'])->name('projects.edit');
         Route::put('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
-        Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+        Route::patch('/projects/{project}/periods/{period}/toggle-status', [ProjectController::class, 'togglePeriodStatus'])->name('projects.periods.toggle-status');
         Route::post('/projects/{project}/periods', [ProjectController::class, 'storePeriod'])->name('projects.periods.store');
         Route::get('/projects/{project}/activity-log', [ProjectController::class, 'activityLog'])->name('projects.activity-log');
         Route::post('/projects/{project}/documents/{document}/verify', [ProjectController::class, 'verifyDocument'])->name('projects.documents.verify');

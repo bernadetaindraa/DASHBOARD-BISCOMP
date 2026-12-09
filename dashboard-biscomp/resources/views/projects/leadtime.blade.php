@@ -24,669 +24,17 @@
     $totalCols = 6 + (count($visibleDocs) * 3);
 @endphp
 
-<style>
-    /* =========================================
-       DOCUMENT LEAD TIME - CLEAN LIGHT THEME
-       (Consistent with Project Monitoring table)
-    ========================================= */
-
-    .lt-wrapper {
-        font-size: 12px;
-        line-height: 1.5;
-        color: #334155;
-    }
-
-    /* COMPACT SUMMARY CARDS */
-    .lt-kpi-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 14px 16px;
-        height: 100%;
-    }
-
-    .lt-kpi-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 6px;
-    }
-
-    .lt-kpi-label {
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #64748b;
-    }
-
-    .lt-kpi-pct {
-        font-size: 11px;
-        font-weight: 600;
-        color: #475569;
-        background: #f1f5f9;
-        border-radius: 5px;
-        padding: 1px 6px;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .lt-kpi-value {
-        font-size: 18px;
-        font-weight: 700;
-        color: #1e293b;
-        line-height: 1.25;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .lt-kpi-value span {
-        font-size: 12px;
-        font-weight: 500;
-        color: #94a3b8;
-    }
-
-    .lt-kpi-meta {
-        margin-top: 4px;
-        font-size: 11px;
-        color: #64748b;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .lt-kpi-meta strong {
-        color: #334155;
-        font-weight: 600;
-    }
-
-    /* MAIN CARD */
-    .monitoring-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 20px;
-        color: #334155;
-        box-shadow: none;
-    }
-
-    .monitoring-card h5 {
-        color: #1e293b;
-        font-size: 14px;
-        font-weight: 700;
-    }
-
-    /* HEADER & SEARCH */
-    .lt-header-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 12px;
-    }
-
-    .lt-title-group {
-        display: flex;
-        align-items: baseline;
-        gap: 10px;
-    }
-
-    .lt-count-text {
-        font-size: 11.5px;
-        color: #64748b;
-        font-weight: 500;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .monitoring-search {
-        width: 280px;
-        max-width: 100%;
-    }
-
-    .search-box {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        height: 32px;
-        background: #ffffff;
-        border: 1px solid #dbe3ed;
-        border-radius: 6px;
-        padding: 0 11px;
-    }
-
-    .search-box i {
-        color: #64748b;
-        font-size: 12px;
-    }
-
-    .search-box input {
-        width: 100%;
-        border: none;
-        outline: none;
-        color: #334155;
-        background: transparent;
-        font-size: 11.5px;
-    }
-
-    .search-box input::placeholder {
-        color: #94a3b8;
-    }
-
-    .search-box:focus-within {
-        border-color: #64748b;
-        box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.10);
-    }
-
-    /* TOOLBAR FILTERS */
-    .monitoring-toolbar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 12px;
-        padding-bottom: 12px;
-        border-bottom: 1px solid #f1f5f9;
-    }
-
-    .lt-filter-group {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-
-    .lt-filter-select {
-        height: 30px;
-        padding: 0 26px 0 9px;
-        font-size: 11.5px;
-        color: #334155;
-        background-color: #ffffff;
-        border: 1px solid #dbe3ed;
-        border-radius: 6px;
-        width: auto;
-        min-width: 112px;
-    }
-
-    .lt-filter-select:focus {
-        border-color: #64748b;
-        box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.10);
-    }
-
-    .lt-reset-btn {
-        height: 30px !important;
-        max-height: 30px !important;
-        padding: 0 10px !important;
-        font-size: 11.5px !important;
-        font-weight: 600;
-        color: #475569 !important;
-        background: #ffffff !important;
-        border: 1px solid #dbe3ed !important;
-        border-radius: 6px !important;
-    }
-
-    .lt-reset-btn:hover {
-        background: #f8fafc !important;
-        color: #1e293b !important;
-        border-color: #cbd5e1 !important;
-    }
-
-    /* TABLE WRAPPER */
-    .monitoring-table-wrapper {
-        width: 100%;
-        max-height: 72vh;
-        overflow: auto;
-        border: 1px solid #dbe3ed;
-        border-radius: 4px;
-        background: #ffffff;
-        scrollbar-width: thin;
-        scrollbar-color: #94a3b8 #f1f5f9;
-    }
-
-    .monitoring-table-wrapper::-webkit-scrollbar {
-        width: 10px;
-        height: 10px;
-    }
-
-    .monitoring-table-wrapper::-webkit-scrollbar-track {
-        background: #f1f5f9;
-    }
-
-    .monitoring-table-wrapper::-webkit-scrollbar-thumb {
-        background: #94a3b8;
-        border-radius: 10px;
-    }
-
-    /* EXCEL TABLE */
-    .excel-table.table {
-        width: max-content;
-        min-width: 100%;
-        margin: 0;
-        border-collapse: separate;
-        border-spacing: 0;
-        color: #334155;
-        font-size: 12px;
-    }
-
-    .excel-table.table thead th,
-    .excel-table.table tbody td,
-    .excel-table.table tfoot td {
-        border-right: 1px solid #dbe3ed;
-        border-bottom: 1px solid #dbe3ed;
-        padding: 9px 10px;
-        vertical-align: middle;
-        font-size: 12px;
-        line-height: 1.45;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .excel-table.table th:last-child,
-    .excel-table.table td:last-child {
-        border-right: none;
-    }
-
-    /* HEADER */
-    .excel-table.table thead th {
-        position: sticky;
-        z-index: 20;
-        background: #e9eef5;
-        color: #334155;
-        font-size: 12px;
-        font-weight: 700;
-        text-transform: none;
-        letter-spacing: normal;
-        white-space: nowrap;
-        border-bottom: 1px solid #cbd5e1;
-    }
-
-    .excel-table.table thead tr.lt-head-group th {
-        top: 0;
-        height: 38px;
-        padding: 8px 10px;
-    }
-
-    .excel-table.table thead tr.lt-head-sub th {
-        top: 38px;
-        height: 32px;
-        background: #f1f5f9;
-        color: #475569;
-        font-size: 11px;
-        font-weight: 600;
-        padding: 6px 10px;
-    }
-
-    .excel-table.table .lt-group-sep {
-        border-left: 2px solid #cbd5e1;
-    }
-
-    /* BODY */
-    .excel-table.table tbody td {
-        background: #ffffff;
-        color: #475569;
-        white-space: nowrap;
-    }
-
-    .excel-table.table tbody tr:hover td {
-        background: #f8fafc;
-    }
-
-    /* FREEZE LEFT COLUMNS (No + Nama Proyek) */
-    .excel-table.table .lt-col-no {
-        position: sticky;
-        left: 0;
-        width: 48px;
-        min-width: 48px;
-        max-width: 48px;
-        text-align: center;
-    }
-
-    .excel-table.table .lt-col-name {
-        position: sticky;
-        left: 48px;
-        width: 230px;
-        min-width: 230px;
-        max-width: 260px;
-        white-space: normal;
-        border-right: 2px solid #cbd5e1;
-        box-shadow: 4px 0 6px -2px rgba(15, 23, 42, 0.06);
-    }
-
-    .excel-table.table thead th.lt-col-no,
-    .excel-table.table thead th.lt-col-name {
-        z-index: 30;
-        background: #e2e8f0;
-    }
-
-    .excel-table.table tbody td.lt-col-no,
-    .excel-table.table tbody td.lt-col-name {
-        z-index: 10;
-        background: #f8fafc;
-    }
-
-    .excel-table.table tbody tr:hover td.lt-col-no,
-    .excel-table.table tbody tr:hover td.lt-col-name {
-        background: #f1f5f9;
-    }
-
-    /* FREEZE RIGHT ACTION COLUMN */
-    .excel-table.table .lt-col-action {
-        position: sticky;
-        right: 0;
-        width: 60px;
-        min-width: 60px;
-        text-align: center;
-        border-left: 1px solid #cbd5e1;
-        box-shadow: -4px 0 6px -2px rgba(15, 23, 42, 0.06);
-    }
-
-    .excel-table.table thead th.lt-col-action {
-        z-index: 35;
-        background: #e9eef5;
-    }
-
-    .excel-table.table tbody td.lt-col-action {
-        z-index: 15;
-        background: #ffffff;
-    }
-
-    .excel-table.table tbody tr:hover td.lt-col-action {
-        background: #f8fafc;
-    }
-
-    /* SORTABLE HEADERS */
-    .sort-button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-        width: 100%;
-        padding: 0;
-        border: none;
-        background: transparent;
-        color: inherit;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        text-align: left;
-    }
-
-    .sort-button:hover {
-        color: #1d4ed8;
-    }
-
-    .sort-icon {
-        color: #94a3b8;
-        font-size: 11px;
-        flex-shrink: 0;
-    }
-
-    .sort-button.active .sort-icon {
-        color: #1d4ed8;
-    }
-
-    /* PROJECT INFO */
-    .customer-cell {
-        color: #1e293b;
-        font-weight: 600;
-        line-height: 1.35;
-    }
-
-    .customer-meta {
-        margin-top: 2px;
-        font-size: 11px;
-        font-weight: 400;
-        color: #64748b;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .meta-tag {
-        display: inline-block;
-        padding: 0 5px;
-        border-radius: 4px;
-        font-size: 10px;
-        font-weight: 600;
-        background: #e2e8f0;
-        color: #475569;
-    }
-
-    .project-code {
-        color: #1d4ed8;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-    .project-code:hover {
-        text-decoration: underline;
-        color: #1e40af;
-    }
-
-    /* DOCUMENT STATUS ICON (Matching monitoring.blade.php) */
-    .document-status {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 23px;
-        height: 23px;
-        border-radius: 50%;
-        font-size: 12px;
-        font-weight: 700;
-    }
-
-    .document-verified {
-        background: #dcfce7;
-        color: #16a34a;
-    }
-
-    .document-empty {
-        background: #f1f5f9;
-        color: #94a3b8;
-    }
-
-    /* LEAD TIME BADGES (Matching monitoring.blade.php status-badge) */
-    .status-badge {
-        display: inline-block;
-        min-width: 38px;
-        padding: 3px 8px;
-        border-radius: 5px;
-        font-size: 11px;
-        font-weight: 700;
-        text-align: center;
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .lt-lead-fast {
-        background: #dcfce7;
-        color: #166534;
-    }
-
-    .lt-lead-mid {
-        background: #fef3c7;
-        color: #92400e;
-    }
-
-    .lt-lead-slow {
-        background: #fee2e2;
-        color: #991b1b;
-    }
-
-    .lt-lead-none {
-        color: #94a3b8;
-        font-weight: 500;
-    }
-
-    /* TABLE FOOTER */
-    .excel-table.table tfoot td {
-        background: #f8fafc;
-        border-top: 2px solid #cbd5e1;
-        padding: 8px 10px;
-        font-size: 11.5px;
-        font-weight: 700;
-        color: #1e293b;
-        white-space: nowrap;
-    }
-
-    .excel-table.table tfoot tr.lt-foot-avg td {
-        border-top: 1px solid #dbe3ed;
-        background: #f1f5f9;
-        color: #475569;
-        font-weight: 600;
-    }
-
-    .excel-table.table tfoot td.lt-col-no,
-    .excel-table.table tfoot td.lt-col-name {
-        z-index: 12;
-        background: #f1f5f9;
-    }
-
-    .excel-table.table tfoot tr.lt-foot-avg td.lt-col-no,
-    .excel-table.table tfoot tr.lt-foot-avg td.lt-col-name {
-        background: #e9eef5;
-    }
-
-    .excel-table.table tfoot td.lt-col-action {
-        z-index: 16;
-        background: #f8fafc;
-    }
-
-    .excel-table.table tfoot tr.lt-foot-avg td.lt-col-action {
-        background: #f1f5f9;
-    }
-
-    /* MODAL TABLE */
-    .lt-modal-table.table thead th {
-        background: #e9eef5;
-        color: #334155;
-        font-size: 11.5px;
-        font-weight: 700;
-        text-transform: none;
-        letter-spacing: normal;
-        padding: 9px 12px;
-        border-bottom: 1px solid #cbd5e1;
-    }
-
-    .lt-modal-table.table tbody td {
-        padding: 9px 12px;
-        border-bottom: 1px solid #e2e8f0;
-    }
-
-    .lt-modal-table.table tbody tr:last-child td {
-        border-bottom: none;
-    }
-
-    /* ACTION MENU (Matching monitoring.blade.php) */
-    .detail-button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        border: none;
-        border-radius: 5px;
-        background: transparent;
-        color: #475569;
-        font-size: 15px;
-        cursor: pointer;
-    }
-
-    .detail-button:hover {
-        background: #f1f5f9;
-        color: #1e293b;
-    }
-
-    .action-menu {
-        min-width: 155px;
-        padding: 5px;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 7px;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-    }
-
-    .action-menu .dropdown-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 7px 9px;
-        border-radius: 5px;
-        color: #334155;
-        font-size: 11.5px;
-    }
-
-    .action-menu .dropdown-item:hover {
-        background: #f1f5f9;
-        color: #1e293b;
-    }
-
-    /* EMPTY STATE */
-    .empty-state {
-        color: #64748b !important;
-        padding: 36px !important;
-        text-align: center;
-        white-space: normal !important;
-    }
-
-    /* LEGEND (Matching monitoring.blade.php) */
-    .monitoring-legend {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 16px;
-        padding: 12px 2px 0;
-        margin-top: 10px;
-        border-top: 1px solid #e2e8f0;
-    }
-
-    .legend-title {
-        font-size: 11px;
-        font-weight: 700;
-        color: #334155;
-    }
-
-    .legend-item {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 11px;
-        color: #64748b;
-    }
-
-    .legend-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-    }
-
-    .dot-fast  { background: #22c55e; }
-    .dot-mid   { background: #f59e0b; }
-    .dot-slow  { background: #ef4444; }
-    .dot-empty { background: #94a3b8; }
-
-    .lt-loading {
-        opacity: 0.55;
-        pointer-events: none;
-        transition: opacity 0.15s ease;
-    }
-
-    @media (max-width: 768px) {
-        .monitoring-card {
-            padding: 14px;
-        }
-
-        .monitoring-search {
-            width: 100%;
-        }
-
-        .lt-filter-select {
-            flex: 1 1 130px;
-        }
-    }
-</style>
-
 <div class="lt-wrapper">
 
     {{-- SUMMARY STRIP --}}
+    @php
+        $docCardMeta = [
+            'RR' => ['theme' => 'lt-kpi-rr', 'icon' => 'bi-shield-exclamation'],
+            'PA' => ['theme' => 'lt-kpi-pa', 'icon' => 'bi-graph-up-arrow'],
+            'GI' => ['theme' => 'lt-kpi-gi', 'icon' => 'bi-info-circle-fill'],
+            'PI' => ['theme' => 'lt-kpi-pi', 'icon' => 'bi-folder-check'],
+        ];
+    @endphp
     <div id="ltKpiSummary">
         <div class="row g-3 mb-3">
             @foreach($allDocDefs as $code => $def)
@@ -695,22 +43,39 @@
                     $pct = $stats['total_periods'] > 0
                         ? round(($sum['done_count'] / $stats['total_periods']) * 100, 1)
                         : 0;
+                    $cardTheme = $docCardMeta[$code]['theme'] ?? 'lt-kpi-rr';
+                    $cardIcon = $docCardMeta[$code]['icon'] ?? 'bi-stopwatch';
                 @endphp
                 <div class="col-xl-3 col-md-6 col-6">
-                    <div class="lt-kpi-card">
+                    <div class="lt-kpi-card {{ $cardTheme }}">
                         <div class="lt-kpi-top">
-                            <span class="lt-kpi-label">{{ $def['name'] }} ({{ $code }})</span>
-                            <span class="lt-kpi-pct">{{ number_format($pct, 1) }}%</span>
+                            <div>
+                                <div class="lt-kpi-label">{{ $def['name'] }} ({{ $code }})</div>
+                                <div class="lt-kpi-value-row">
+                                    <div class="lt-kpi-value">
+                                        {{ $sum['done_count'] }} <span>/ {{ $stats['total_periods'] }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="lt-kpi-icon">
+                                <i class="bi {{ $cardIcon }}"></i>
+                            </div>
                         </div>
-                        <div class="lt-kpi-value">
-                            {{ $sum['done_count'] }} <span>/ {{ $stats['total_periods'] }}</span>
-                        </div>
-                        <div class="lt-kpi-meta">
-                            {{ __('Average:') }}
-                            <strong>{{ $sum['avg_days'] !== null ? number_format($sum['avg_days'], 1) . ' ' . __('days') : '-' }}</strong>
-                            @if($sum['min_days'] !== null && $sum['max_days'] !== null)
-                                <span class="ms-1">({{ $sum['min_days'] }}–{{ $sum['max_days'] }})</span>
-                            @endif
+
+                        <div>
+                            <div class="lt-kpi-progress">
+                                <div class="lt-kpi-progress-bar" style="width: {{ min(100, max(0, $pct)) }}%;"></div>
+                            </div>
+                            <div class="lt-kpi-meta">
+                                <span>
+                                    {{ __('Average:') }}
+                                    <strong>{{ $sum['avg_days'] !== null ? number_format($sum['avg_days'], 1) . ' ' . __('days') : '-' }}</strong>
+                                    @if($sum['min_days'] !== null && $sum['max_days'] !== null)
+                                        <span class="ms-1">({{ $sum['min_days'] }}–{{ $sum['max_days'] }})</span>
+                                    @endif
+                                </span>
+                                <span class="lt-kpi-pct">{{ number_format($pct, 1) }}%</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -742,9 +107,13 @@
                 </div>
             </div>
 
-            {{-- COMPACT FILTER TOOLBAR --}}
-            <div class="monitoring-toolbar">
-                <div class="lt-filter-group">
+            {{-- COMPACT FILTER TOOLBAR (RIGHT ALIGNED) --}}
+            <div class="monitoring-toolbar justify-content-end">
+                <div class="lt-filter-group justify-content-end ms-auto">
+                    <button type="button" id="ltResetBtn" class="btn btn-sm lt-reset-btn">
+                        <i class="bi bi-arrow-counterclockwise"></i> {{ __('Reset') }}
+                    </button>
+
                     <select name="year" class="form-select form-select-sm lt-filter-select js-lt-auto-filter" aria-label="{{ __('Year') }}">
                         <option value="">{{ __('All Years Filter') }}</option>
                         @foreach($years as $yr)
@@ -782,12 +151,37 @@
                         @endforeach
                     </select>
                 </div>
-
-                <button type="button" id="ltResetBtn" class="btn btn-sm lt-reset-btn">
-                    <i class="bi bi-arrow-counterclockwise"></i> {{ __('Reset') }}
-                </button>
             </div>
         </form>
+
+        {{-- FREEZE COLUMNS & TABLE OPTIONS TOOLBAR --}}
+        <div class="lt-freeze-bar">
+            <div class="freeze-controls">
+                <span>{{ __('Freeze Panes:') }}</span>
+                <button type="button" id="ltFreezeMinus" title="-">
+                    <i class="bi bi-dash"></i>
+                </button>
+                <span class="freeze-count" id="ltFreezeCount">2 cols</span>
+                <button type="button" id="ltFreezePlus" title="+">
+                    <i class="bi bi-plus"></i>
+                </button>
+            </div>
+
+            <div class="table-options">
+                <label>
+                    <input type="checkbox" id="ltFreezeActions" checked>
+                    {{ __('Freeze Actions (Right)') }}
+                </label>
+                <label>
+                    <input type="checkbox" id="ltStickyHeader" checked>
+                    {{ __('Sticky Header') }}
+                </label>
+                <label>
+                    <input type="checkbox" id="ltScrollBox" checked>
+                    {{ __('Scroll Box (Max 75vh)') }}
+                </label>
+            </div>
+        </div>
 
         {{-- TABLE AREA (AJAX TARGET) --}}
         <div id="ltTableArea">
@@ -929,7 +323,7 @@
                                             <li>
                                                 <a class="dropdown-item" href="{{ route('projects.show', $row['project_id']) }}">
                                                     <i class="bi bi-eye"></i>
-                                                    <span>{{ __('Project Details') }}</span>
+                                                    <span>{{ __('View') }}</span>
                                                 </a>
                                             </li>
                                             @if($canEditProject)
@@ -982,7 +376,9 @@
                             <tr>
                                 <td class="lt-col-no"></td>
                                 <td class="lt-col-name">{{ __('Total Completed') }}</td>
-                                <td colspan="3" class="text-end text-secondary fw-semibold">
+                                <td></td>
+                                <td></td>
+                                <td class="text-end text-secondary fw-semibold">
                                     {{ $stats['total_periods'] }} {{ __('Projects') }}
                                 </td>
                                 @foreach($visibleDocs as $code => $def)
@@ -1007,7 +403,9 @@
                             <tr class="lt-foot-avg">
                                 <td class="lt-col-no"></td>
                                 <td class="lt-col-name">{{ __('Average Leadtime') }}</td>
-                                <td colspan="3" class="text-end">
+                                <td></td>
+                                <td></td>
+                                <td class="text-end">
                                     {{ __('Overall:') }} {{ $stats['avg_days'] !== null ? number_format($stats['avg_days'], 1) . ' ' . __('days') : '-' }}
                                 </td>
                                 @foreach($visibleDocs as $code => $def)
@@ -1238,6 +636,9 @@
                         tbody.appendChild(row);
                     });
 
+                    applyLtFreezeColumns();
+                    applyLtFreezeAction();
+
                     sortButtons.forEach(function (item) {
                         const idx = parseInt(item.dataset.colIndex, 10);
                         const icon = item.querySelector('.sort-icon');
@@ -1299,7 +700,7 @@
                     if (nextCount && projectCount) projectCount.textContent = nextCount.textContent;
 
                     window.history.replaceState({}, '', url);
-                    syncStickySubHeader();
+                    applyLtTableState();
                     bindTableSorting();
                 })
                 .catch(function (err) {
@@ -1341,9 +742,123 @@
             });
         }
 
-        syncStickySubHeader();
+        const freezeMinus = document.getElementById('ltFreezeMinus');
+        const freezePlus = document.getElementById('ltFreezePlus');
+        const freezeCount = document.getElementById('ltFreezeCount');
+        const freezeActions = document.getElementById('ltFreezeActions');
+        const stickyHeader = document.getElementById('ltStickyHeader');
+        const scrollBox = document.getElementById('ltScrollBox');
+
+        let ltFrozenColumns = 2;
+
+        function applyLtFreezeColumns() {
+            const table = tableArea.querySelector('#ltTable');
+            if (!table) return;
+
+            const groupHeaders = table.querySelectorAll('thead tr.lt-head-group th');
+            const bodyRows = table.querySelectorAll('tbody tr');
+            const footRows = table.querySelectorAll('tfoot tr');
+
+            table.querySelectorAll('.sticky-col, .sticky-col-last').forEach(function (cell) {
+                cell.classList.remove('sticky-col', 'sticky-col-last');
+                cell.style.left = '';
+            });
+
+            let left = 0;
+            const maxCols = Math.min(ltFrozenColumns, 5);
+
+            for (let i = 0; i < maxCols; i++) {
+                const header = groupHeaders[i];
+                if (!header) break;
+
+                const width = header.getBoundingClientRect().width;
+                const isLast = i === maxCols - 1;
+
+                header.classList.add('sticky-col');
+                header.style.left = left + 'px';
+                if (isLast) header.classList.add('sticky-col-last');
+
+                bodyRows.forEach(function (row) {
+                    if (row.children.length <= 1) return;
+                    const cell = row.children[i];
+                    if (!cell) return;
+                    cell.classList.add('sticky-col');
+                    cell.style.left = left + 'px';
+                    if (isLast) cell.classList.add('sticky-col-last');
+                });
+
+                footRows.forEach(function (row) {
+                    if (row.children.length <= 1) return;
+                    const cell = row.children[i];
+                    if (!cell) return;
+                    cell.classList.add('sticky-col');
+                    cell.style.left = left + 'px';
+                    if (isLast) cell.classList.add('sticky-col-last');
+                });
+
+                left += width;
+            }
+
+            if (freezeCount) {
+                freezeCount.textContent = ltFrozenColumns + ' cols';
+            }
+        }
+
+        function applyLtFreezeAction() {
+            const table = tableArea.querySelector('#ltTable');
+            if (!table || !freezeActions) return;
+            table.querySelectorAll('.lt-col-action').forEach(function (cell) {
+                cell.classList.toggle('sticky-action', freezeActions.checked);
+            });
+        }
+
+        function applyLtStickyHeader() {
+            const table = tableArea.querySelector('#ltTable');
+            if (!table || !stickyHeader) return;
+            const isSticky = stickyHeader.checked;
+            table.querySelectorAll('thead th').forEach(function (th) {
+                th.style.position = isSticky ? 'sticky' : 'static';
+                if (!isSticky) th.style.top = '';
+            });
+            if (isSticky) {
+                syncStickySubHeader();
+            }
+            applyLtFreezeColumns();
+            applyLtFreezeAction();
+        }
+
+        function applyLtScrollBox() {
+            const wrapper = tableArea.querySelector('.monitoring-table-wrapper');
+            if (!wrapper || !scrollBox) return;
+            wrapper.style.maxHeight = scrollBox.checked ? '75vh' : 'none';
+            wrapper.style.overflow = scrollBox.checked ? 'auto' : 'visible';
+        }
+
+        function applyLtTableState() {
+            applyLtScrollBox();
+            applyLtStickyHeader();
+        }
+
+        freezeMinus?.addEventListener('click', function () {
+            ltFrozenColumns = Math.max(0, ltFrozenColumns - 1);
+            applyLtFreezeColumns();
+        });
+
+        freezePlus?.addEventListener('click', function () {
+            ltFrozenColumns = Math.min(5, ltFrozenColumns + 1);
+            applyLtFreezeColumns();
+        });
+
+        freezeActions?.addEventListener('change', applyLtFreezeAction);
+        stickyHeader?.addEventListener('change', applyLtStickyHeader);
+        scrollBox?.addEventListener('change', applyLtScrollBox);
+
+        applyLtTableState();
         bindTableSorting();
-        window.addEventListener('resize', syncStickySubHeader);
+        window.addEventListener('resize', function () {
+            syncStickySubHeader();
+            applyLtFreezeColumns();
+        });
 
         @if($canEditLeadtime)
             const editForm = document.getElementById('editLeadtimeForm');

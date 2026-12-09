@@ -31,9 +31,9 @@ class LoginController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ], [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'password.required' => 'Password wajib diisi.',
+            'email.required' => __('Email is required.'),
+            'email.email' => __('Please enter a valid email address.'),
+            'password.required' => __('Password is required.'),
         ]);
 
         // Membatasi percobaan login untuk keamanan.
@@ -44,7 +44,7 @@ class LoginController extends Controller
             $seconds = RateLimiter::availableIn($throttleKey);
 
             return back()->withErrors([
-                'email' => "Terlalu banyak percobaan login. Silakan coba kembali dalam {$seconds} detik.",
+                'email' => __('Too many login attempts. Please try again in :seconds seconds.', ['seconds' => $seconds]),
             ])->onlyInput('email');
         }
 
@@ -53,7 +53,7 @@ class LoginController extends Controller
             RateLimiter::hit($throttleKey, 60);
 
             return back()->withErrors([
-                'email' => 'Email atau password yang Anda masukkan salah.',
+                'email' => __('The email or password you entered is incorrect.'),
             ])->onlyInput('email');
         }
 
@@ -77,7 +77,7 @@ class LoginController extends Controller
         // return \Laravel\Socialite\Facades\Socialite::driver('microsoft')->redirect();
 
         return back()->withErrors([
-            'email' => 'Integrasi Microsoft 365 SSO belum dikonfigurasi di server.',
+            'email' => __('Microsoft 365 SSO integration is not configured on the server yet.'),
         ]);
     }
 
@@ -107,12 +107,18 @@ class LoginController extends Controller
      */
     public function logout(Request $request)
     {
+        $savedLocale = $request->session()->get('app_locale');
+
         Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
+        if (is_string($savedLocale) && in_array($savedLocale, ['id', 'en'], true)) {
+            $request->session()->put('app_locale', $savedLocale);
+        }
+
         return redirect()->route('login')
-            ->with('success', 'Anda berhasil logout.');
+            ->with('success', __('You have successfully signed out.'));
     }
 }

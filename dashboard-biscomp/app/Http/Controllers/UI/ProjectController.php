@@ -40,9 +40,7 @@ class ProjectController extends Controller
                 'ADMIN', 'UI'
             ]),
 
-            'delete' => in_array($role, [
-                'ADMIN', 'UI'
-            ]),
+            'delete' => false,
 
             'verify' => in_array($role, [
                 'ADMIN', 'UI'
@@ -158,7 +156,8 @@ class ProjectController extends Controller
                         $ams->where('name', 'like', "%{$search}%");
                     })
                     ->orWhere('start_date', 'like', "%{$search}%")
-                    ->orWhere('end_date', 'like', "%{$search}%");
+                    ->orWhere('end_date', 'like', "%{$search}%")
+                    ->orWhere('status', 'like', "%{$search}%");
             });
         }
 
@@ -178,6 +177,17 @@ class ProjectController extends Controller
                 $query->whereNull('ams_user_id');
             } else {
                 $query->where('ams_user_id', (int) $request->ams_user_id);
+            }
+        }
+
+        if ($request->filled('status')) {
+            $statusFilter = strtolower(trim((string) $request->status));
+            if ($statusFilter === 'active') {
+                $query->where(function ($q) {
+                    $q->where('status', 'active')->orWhereNull('status');
+                });
+            } elseif ($statusFilter === 'inactive') {
+                $query->where('status', '!=', 'active');
             }
         }
 
@@ -219,7 +229,7 @@ class ProjectController extends Controller
             ProjectPeriod::whereNotNull('ams_user_id')->distinct()->pluck('ams_user_id')
         )->orderBy('name')->get(['id', 'name']);
 
-        $activeFilterCount = collect(['year', 'group', 'ams_user_id', 'compliance'])
+        $activeFilterCount = collect(['year', 'group', 'ams_user_id', 'status', 'compliance'])
             ->filter(fn ($key) => $request->filled($key))
             ->count();
 
@@ -515,7 +525,7 @@ class ProjectController extends Controller
     public function updateLeadtime(Request $request, ProjectPeriod $period)
     {
         if (!($this->getPermissions()['edit_leadtime'] ?? false)) {
-            abort(403, 'Hanya role ADMIN dan UI yang memiliki hak edit lead time.');
+            abort(403, __('Only ADMIN and UI roles are allowed to edit lead time.'));
         }
 
         // Pada halaman Lead Time hanya tanggal upload dokumen (RR, PA, GI, PI) yang boleh diubah.
@@ -576,11 +586,14 @@ class ProjectController extends Controller
             );
         });
 
-        $projectCode = $period->project?->project_code ?? 'Proyek';
+        $projectCode = $period->project?->project_code ?? __('Project');
 
         return redirect()
             ->back()
-            ->with('success', "Tanggal upload dokumen {$projectCode} (Periode {$period->period_number}) berhasil diperbarui.");
+            ->with('success', __('Document upload dates for :project (Period :period) updated successfully.', [
+                'project' => $projectCode,
+                'period' => $period->period_number,
+            ]));
     }
 
     public function create()
@@ -671,8 +684,8 @@ class ProjectController extends Controller
         });
 
         $msg = $uploadedCount > 0
-            ? "Project, 7 checklist items, and {$uploadedCount} document files created successfully."
-            : 'Project and 7 checklist items created successfully.';
+            ? __('Project, 7 checklist items, and :count document files created successfully.', ['count' => $uploadedCount])
+            : __('Project and 7 checklist items created successfully.');
 
         return redirect()
             ->route('projects.index')
@@ -702,7 +715,7 @@ class ProjectController extends Controller
         $evidence->loadMissing('periodDocument.period');
 
         if ($evidence->periodDocument?->period?->project_id !== $project->id) {
-            abort(404, 'Dokumen tidak ditemukan untuk proyek ini.');
+            abort(404, __('Document not found for this project.'));
         }
     }
 
@@ -736,7 +749,7 @@ class ProjectController extends Controller
             return redirect()->away($evidence->external_url);
         }
 
-        abort(404, 'File dokumen tidak tersedia.');
+        abort(404, __('Document file is not available.'));
     }
 
     public function downloadEvidence(Project $project, DocumentEvidence $evidence)
@@ -754,7 +767,7 @@ class ProjectController extends Controller
             return redirect()->away($evidence->external_url);
         }
 
-        abort(404, 'File dokumen tidak tersedia.');
+        abort(404, __('Document file is not available.'));
     }
 
     // Menambahkan periode baru atau perpanjangan proyek
@@ -796,12 +809,13 @@ class ProjectController extends Controller
 
         return redirect()
             ->route('projects.show', $project)
-            ->with('success', "Period {$period->period_number} created with 7 checklist items.");
+            ->with('success', __('Period :period created with 7 checklist items.', ['period' => $period->period_number]));
     }
 
     public function activityLog(Request $request, Project $project)
     {
-        $periodIds = $project->periods()->pluck('id');
+        $project->load('periods');
+        $periodIds = $project->periods->pluck('id');
         $documentIds = $periodIds->isNotEmpty()
             ? ProjectPeriodDocument::whereIn('project_period_id', $periodIds)->pluck('id')
             : collect();
@@ -845,35 +859,114 @@ class ProjectController extends Controller
 
         $logs = $logsQuery->latest()->paginate(20)->withQueryString();
 
+        $allProjects = Project::orderBy('project_code')->get(['id', 'project_code', 'customer_name']);
+
         return view('projects.activity-log', [
             'project' => $project,
             'logs' => $logs,
+            'allProjects' => $allProjects,
+            'projectLogsSummary' => null,
             'isGlobal' => false,
         ]);
     }
 
     public function allActivityLogs(Request $request)
     {
-        $logsQuery = ActivityLog::with('user');
-
-        if ($request->filled('action')) {
-            $logsQuery->where('action', $request->action);
+        // Jika user memilih proyek tertentu, langsung arahkan ke activity log per proyek tersebut
+        if ($request->filled('project_id')) {
+            $selectedProject = Project::find((int) $request->project_id);
+            if ($selectedProject) {
+                return redirect()->route('projects.activity-log', $selectedProject);
+            }
         }
 
+        $projectsQuery = Project::with(['periods' => function ($q) {
+            $q->orderByDesc('period_number')->orderByDesc('id');
+        }]);
+
         if ($request->filled('search')) {
-            $search = trim($request->search);
-            $logsQuery->where(function ($q) use ($search) {
-                $q->where('description', 'like', "%{$search}%")
-                    ->orWhere('action', 'like', "%{$search}%")
-                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%"));
+            $search = trim((string) $request->search);
+            $projectsQuery->where(function ($q) use ($search) {
+                $q->where('project_code', 'like', "%{$search}%")
+                    ->orWhere('customer_name', 'like', "%{$search}%")
+                    ->orWhere('group_name', 'like', "%{$search}%");
             });
         }
 
-        $logs = $logsQuery->latest()->paginate(20)->withQueryString();
+        if ($request->filled('status')) {
+            $statusFilter = strtolower(trim((string) $request->status));
+            if ($statusFilter === 'active') {
+                $projectsQuery->whereHas('periods', function ($q) {
+                    $q->where('status', 'active')->orWhereNull('status');
+                });
+            } elseif ($statusFilter === 'inactive') {
+                $projectsQuery->whereDoesntHave('periods', function ($q) {
+                    $q->where('status', 'active')->orWhereNull('status');
+                });
+            }
+        }
+
+        $projects = $projectsQuery->orderBy('project_code')->get();
+
+        // Hitung jumlah aktivitas & aktivitas terakhir untuk setiap proyek
+        $allLogs = ActivityLog::with('user')
+            ->latest('id')
+            ->get(['id', 'user_id', 'action', 'subject_type', 'subject_id', 'description', 'metadata', 'created_at']);
+
+        $periodToProject = ProjectPeriod::pluck('project_id', 'id');
+        $docToPeriod = ProjectPeriodDocument::pluck('project_period_id', 'id');
+
+        $logStatsByProject = [];
+        foreach ($allLogs as $log) {
+            $projectId = null;
+
+            if ($log->subject_type === Project::class) {
+                $projectId = (int) $log->subject_id;
+            } elseif ($log->subject_type === ProjectPeriod::class) {
+                $projectId = isset($periodToProject[$log->subject_id]) ? (int) $periodToProject[$log->subject_id] : null;
+            } elseif ($log->subject_type === ProjectPeriodDocument::class) {
+                $periodId = $docToPeriod[$log->subject_id] ?? null;
+                $projectId = ($periodId && isset($periodToProject[$periodId])) ? (int) $periodToProject[$periodId] : null;
+            }
+
+            if (!$projectId && is_array($log->metadata) && !empty($log->metadata['project_id'])) {
+                $projectId = (int) $log->metadata['project_id'];
+            }
+
+            if (!$projectId) {
+                continue;
+            }
+
+            if (!isset($logStatsByProject[$projectId])) {
+                $logStatsByProject[$projectId] = [
+                    'count' => 0,
+                    'last_log' => $log,
+                ];
+            }
+            $logStatsByProject[$projectId]['count']++;
+        }
+
+        $projectLogsSummary = $projects->map(function (Project $proj) use ($logStatsByProject) {
+            $stat = $logStatsByProject[$proj->id] ?? ['count' => 0, 'last_log' => null];
+            $latestPeriod = $proj->periods->first();
+            $isActive = strtolower(trim((string) ($latestPeriod?->status ?? 'active'))) === 'active';
+
+            return [
+                'project' => $proj,
+                'is_active' => $isActive,
+                'period_count' => $proj->periods->count(),
+                'log_count' => $stat['count'],
+                'last_log' => $stat['last_log'],
+            ];
+        })->sortByDesc(function (array $row) {
+            return $row['last_log']?->created_at?->timestamp ?? 0;
+        })->values();
 
         return view('projects.activity-log', [
             'project' => null,
-            'logs' => $logs,
+            'logs' => null,
+            'allProjects' => Project::orderBy('project_code')->get(['id', 'project_code', 'customer_name']),
+            'projectLogsSummary' => $projectLogsSummary,
             'isGlobal' => true,
         ]);
     }
@@ -897,7 +990,7 @@ class ProjectController extends Controller
         $document->loadMissing(['period', 'documentType']);
 
         if ($document->period?->project_id !== $project->id) {
-            abort(404, 'Document not found for this project.');
+            abort(404, __('Document not found for this project.'));
         }
 
         $role = strtoupper((string) (auth()->user()?->role?->code ?? ''));
@@ -912,15 +1005,18 @@ class ProjectController extends Controller
         };
 
         if ($allowedUnitForRole !== null && $unitCode !== $allowedUnitForRole) {
-            abort(403, "Role {$role} hanya dapat mengunggah dokumen untuk unit {$allowedUnitForRole}.");
+            abort(403, __('Role :role can only upload documents for unit :unit.', [
+                'role' => $role,
+                'unit' => $allowedUnitForRole,
+            ]));
         }
 
         $validated = $request->validate([
             'file' => ['nullable', 'file', 'max:20480', 'required_without:external_url'],
             'external_url' => ['nullable', 'url', 'max:2048', 'required_without:file'],
         ], [
-            'file.required_without' => 'Pilih file dokumen atau masukkan URL eksternal.',
-            'external_url.required_without' => 'Masukkan URL eksternal atau pilih file dokumen.',
+            'file.required_without' => __('Please select a document file or enter an external URL.'),
+            'external_url.required_without' => __('Please enter an external URL or select a document file.'),
         ]);
 
         DB::transaction(function () use ($request, $validated, $project, $document) {
@@ -932,8 +1028,10 @@ class ProjectController extends Controller
             );
         });
 
-        $docName = $document->documentType?->name ?? 'Dokumen';
-        $successMsg = "{$docName} berhasil diunggah. Status kini Pending dan notifikasi telah dikirim ke UI untuk verifikasi.";
+        $docName = $document->documentType?->name ?? __('Document');
+        $successMsg = __(':doc uploaded successfully. Status is now Pending and notification has been sent to UI for verification.', [
+            'doc' => $docName,
+        ]);
 
         if ($request->input('redirect_to') === 'edit' && ($this->getPermissions()['edit'] ?? false)) {
             return redirect()
@@ -949,20 +1047,20 @@ class ProjectController extends Controller
     public function verifyDocument(Request $request, Project $project, ProjectPeriodDocument $document)
     {
         if (!($this->getPermissions()['verify'] ?? false)) {
-            abort(403, 'Hanya role UI dan ADMIN yang dapat memverifikasi dokumen.');
+            abort(403, __('Only UI and ADMIN roles can verify documents.'));
         }
 
         $document->loadMissing(['period', 'documentType', 'currentEvidence']);
 
         if ($document->period?->project_id !== $project->id) {
-            abort(404, 'Dokumen tidak ditemukan untuk proyek ini.');
+            abort(404, __('Document not found for this project.'));
         }
 
         $validated = $request->validate([
             'status' => ['required', 'in:verified,rejected'],
             'notes' => ['nullable', 'string', 'max:1000', 'required_if:status,rejected'],
         ], [
-            'notes.required_if' => 'Catatan revisi wajib diisi jika dokumen ditolak (Rejected).',
+            'notes.required_if' => __('Revision notes are required when a document is rejected.'),
         ]);
 
         DB::transaction(function () use ($validated, $project, $document) {
@@ -1003,10 +1101,16 @@ class ProjectController extends Controller
             );
         });
 
-        $docName = $document->documentType?->name ?? 'Dokumen';
+        $docName = $document->documentType?->name ?? __('Document');
         $msg = $validated['status'] === 'verified'
-            ? "{$docName} ({$project->project_code}) berhasil diverifikasi (Verified)."
-            : "{$docName} ({$project->project_code}) ditolak (Rejected) dan dikembalikan ke unit terkait untuk revisi.";
+            ? __(':doc (:project) verified successfully.', [
+                'doc' => $docName,
+                'project' => $project->project_code,
+            ])
+            : __(':doc (:project) rejected and returned to the responsible unit for revision.', [
+                'doc' => $docName,
+                'project' => $project->project_code,
+            ]);
 
         if ($request->input('redirect_to') === 'verifications') {
             $queryParams = array_filter([
@@ -1057,7 +1161,7 @@ class ProjectController extends Controller
                 $rules["periods.{$pid}.status"] = ['required', 'in:active,inactive'];
 
                 $messages["periods.{$pid}.end_date.after_or_equal"] =
-                    "End Date pada Period {$period->period_number} harus sama dengan atau setelah Start Date.";
+                    __('End Date on Period :period must be on or after Start Date.', ['period' => $period->period_number]);
             }
         }
 
@@ -1113,54 +1217,63 @@ class ProjectController extends Controller
 
         return redirect()
             ->route('projects.show', $project)
-            ->with('success', 'Project and period details updated successfully.');
+            ->with('success', __('Project and period details updated successfully.'));
+    }
+
+    public function togglePeriodStatus(Request $request, Project $project, ProjectPeriod $period)
+    {
+        if (!($this->getPermissions()['edit'] ?? false)) {
+            abort(403, __('Only UI and ADMIN roles can change project status.'));
+        }
+
+        if ($period->project_id !== $project->id) {
+            abort(404, __('Period not found for this project.'));
+        }
+
+        $oldStatus = strtolower(trim((string) ($period->status ?? 'active'))) === 'active' ? 'active' : 'inactive';
+        $requestedStatus = $request->input('status');
+        $newStatus = in_array($requestedStatus, ['active', 'inactive'], true)
+            ? $requestedStatus
+            : ($oldStatus === 'active' ? 'inactive' : 'active');
+
+        $period->update(['status' => $newStatus]);
+
+        $statusLabel = $newStatus === 'active' ? __('Active') : __('Inactive');
+
+        $this->recordActivity(
+            'project.status_changed',
+            $period,
+            "Mengubah status proyek {$project->project_code} (Period {$period->period_number}) menjadi " . ($newStatus === 'active' ? 'Aktif' : 'Tidak Aktif'),
+            [
+                'project_id' => $project->id,
+                'project_code' => $project->project_code,
+                'project_period_id' => $period->id,
+                'period_number' => $period->period_number,
+                'old_status' => $oldStatus,
+                'new_status' => $newStatus,
+            ]
+        );
+
+        return redirect()
+            ->back()
+            ->with('success', __('Project :project (P:period) status updated to :status.', [
+                'project' => $project->project_code,
+                'period' => $period->period_number,
+                'status' => $statusLabel,
+            ]));
     }
 
     public function destroy(Project $project)
     {
-        $projectData = [
-            'project_id' => $project->id,
-            'project_code' => $project->project_code,
-            'customer_name' => $project->customer_name,
-        ];
-
-        $this->recordActivity(
-            'project.deleted',
-            $project,
-            "Deleted project {$project->project_code} ({$project->customer_name})",
-            $projectData
-        );
-
-        $project->delete();
-
         return redirect()
-            ->route('projects.index')
-            ->with('success', 'Project deleted successfully.');
+            ->back()
+            ->with('error', __('Projects cannot be deleted. Please change the project status to Inactive instead.'));
     }
 
     public function destroyPeriod(Project $project, ProjectPeriod $period)
     {
-        if ($period->project_id !== $project->id) {
-            abort(404, 'Period not found for this project.');
-        }
-
-        $periodNumber = $period->period_number;
-
-        $this->recordActivity(
-            'period.deleted',
-            $period,
-            "Deleted Period {$periodNumber} from project {$project->project_code}",
-            [
-                'project_id' => $project->id,
-                'project_code' => $project->project_code,
-                'period_number' => $periodNumber,
-            ]
-        );
-
-        $period->delete();
-
         return redirect()
-            ->route('projects.show', $project)
-            ->with('success', "Period {$periodNumber} deleted successfully.");
+            ->back()
+            ->with('error', __('Project periods cannot be deleted. Please change the status to Inactive instead.'));
     }
 }

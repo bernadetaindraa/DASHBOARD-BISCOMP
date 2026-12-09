@@ -1,6 +1,5 @@
-<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-
-<nav class="navbar navbar-expand-lg top-navbar sticky-top">
+<nav class="navbar navbar-expand-lg top-navbar sticky-top" id="topNavbar">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
     <div class="container-fluid px-4 px-lg-5">
 
         <div class="d-flex align-items-center gap-2">
@@ -8,7 +7,7 @@
                 <i class="bi bi-list fs-2 text-dark"></i>
             </button>
 
-            <a class="navbar-brand me-lg-4" href="{{ route('dashboard') }}">
+            <a class="navbar-brand me-lg-5" href="{{ route('dashboard') }}">
                 <div class="brand-logo-wrapper">
                     <img src="{{ asset('images/gdps-icon.webp') }}" alt="GDPS Logo">
                 </div>
@@ -28,7 +27,7 @@
                 <button type="button" class="btn-close shadow-none" id="sidebarClose" aria-label="Close"></button>
             </div>
 
-            <ul class="navbar-nav me-auto mb-3 mb-lg-0 gap-1">
+            <ul class="navbar-nav me-auto mb-3 mb-lg-0 gap-1 gap-lg-4">
                 <li class="nav-item">
                     <a href="{{ route('dashboard') }}"
                        class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
@@ -38,11 +37,11 @@
 
                 <li class="nav-item dropdown">
                     <a href="{{ route('projects.index') }}"
-                       class="nav-link dropdown-toggle {{ request()->routeIs('projects.*', 'activity-logs.*') ? 'active' : '' }}"
+                       class="nav-link dropdown-toggle {{ request()->routeIs('projects.*', 'activity-logs.*', 'verifications.*') ? 'active' : '' }}"
                        role="button"
                        data-bs-toggle="dropdown"
                        aria-expanded="false">
-                        <i class="bi bi-folder2-open"></i> {{ __('Projects') }}
+                        {{ __('Projects') }}
                     </a>
                     <ul class="dropdown-menu navbar-submenu">
                         <li>
@@ -61,29 +60,20 @@
                         </li>
                         @if(in_array(auth()->user()?->role?->code, ['ADMIN', 'UI']))
                             <li>
-                                <a class="dropdown-item {{ request()->routeIs('activity-logs.index') ? 'active' : '' }}"
-                                   href="{{ route('activity-logs.index') }}">
-                                    <i class="bi bi-clock-history"></i>
-                                    <span>{{ __('Activity Log') }}</span>
+                                <a class="dropdown-item {{ request()->routeIs('verifications.*') ? 'active' : '' }}"
+                                   href="{{ route('verifications.index') }}">
+                                    <i class="bi bi-patch-check"></i>
+                                    <span>{{ __('Verification') }}</span>
+                                    @if(($navbarPendingVerificationCount ?? 0) > 0)
+                                        <span class="badge rounded-pill ms-auto" style="background: #FEF3C7; color: #92400E; font-size: 10px; font-weight: 700; padding: 2px 6px;">
+                                            {{ $navbarPendingVerificationCount > 99 ? '99+' : $navbarPendingVerificationCount }}
+                                        </span>
+                                    @endif
                                 </a>
                             </li>
                         @endif
                     </ul>
                 </li>
-
-                @if(in_array(auth()->user()?->role?->code, ['ADMIN', 'UI']))
-                    <li class="nav-item">
-                        <a href="{{ route('verifications.index') }}"
-                           class="nav-link {{ request()->routeIs('verifications.*') ? 'active' : '' }}">
-                            <i class="bi bi-patch-check"></i> {{ __('Verification') }}
-                            @if(($navbarPendingVerificationCount ?? 0) > 0)
-                                <span class="badge rounded-pill" style="background: #FEF3C7; color: #92400E; font-size: 10px; font-weight: 700; padding: 2px 6px;">
-                                    {{ $navbarPendingVerificationCount > 99 ? '99+' : $navbarPendingVerificationCount }}
-                                </span>
-                            @endif
-                        </a>
-                    </li>
-                @endif
             </ul>
 
             <div class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 gap-lg-3 me-lg-3 mt-auto mt-lg-0 pt-3 pt-lg-0 border-top border-lg-0">
@@ -248,12 +238,20 @@
                     </li>
                     <li><hr class="dropdown-divider"></li>
                     <li>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="dropdown-item text-danger py-2">
-                                <i class="bi bi-box-arrow-right me-2"></i> {{ __('Sign Out') }}
-                            </button>
-                        </form>
+                        <button type="button"
+                                class="dropdown-item text-danger py-2 js-confirm-action"
+                                data-confirm-url="{{ route('logout') }}"
+                                data-confirm-method="POST"
+                                data-confirm-title="{{ __('Confirm Sign Out') }}"
+                                data-confirm-icon="bi-box-arrow-right text-danger"
+                                data-confirm-message="{{ __('Are you sure you want to sign out from your account?') }}"
+                                data-confirm-subject="{{ auth()->user()->name ?? '' }}"
+                                data-confirm-subtext="{{ auth()->user()->email ?? '' }}"
+                                data-confirm-btn-text="{{ __('Sign Out') }}"
+                                data-confirm-btn-class="btn-danger"
+                                data-confirm-btn-icon="bi-box-arrow-right">
+                            <i class="bi bi-box-arrow-right me-2"></i> {{ __('Sign Out') }}
+                        </button>
                     </li>
                 </ul>
             </div>

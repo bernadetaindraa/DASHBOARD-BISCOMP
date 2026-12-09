@@ -11,9 +11,18 @@
 @section('heading', __('Document Verification'))
 
 @section('header-actions')
-    <a href="{{ route('projects.index') }}" class="btn btn-sm btn-secondary">
-        <i class="bi bi-folder2-open"></i> {{ __('Project List') }}
-    </a>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="button"
+                class="btn btn-success btn-sm"
+                data-bs-toggle="modal"
+                data-bs-target="#annualReportExportModal">
+            <i class="bi bi-file-earmark-spreadsheet"></i>
+            <span>{{ __('Annual Report') }}</span>
+        </button>
+        <a href="{{ route('projects.index') }}" class="btn btn-sm btn-secondary">
+            <i class="bi bi-folder2-open"></i> {{ __('Project List') }}
+        </a>
+    </div>
 @endsection
 
 @section('content')
@@ -33,438 +42,70 @@
     };
 @endphp
 
-<style>
-    .vf-wrapper {
-        font-size: 12px;
-        line-height: 1.5;
-        color: #334155;
-    }
-
-    /* SUMMARY CARDS */
-    .vf-kpi-card {
-        display: block;
-        text-decoration: none;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 14px 16px;
-        height: 100%;
-        transition: border-color 0.15s ease, background-color 0.15s ease;
-    }
-
-    .vf-kpi-card:hover {
-        border-color: #cbd5e1;
-        background: #fcfcfd;
-    }
-
-    .vf-kpi-card.active {
-        border-color: var(--brand-blue);
-        box-shadow: 0 0 0 1px var(--brand-blue);
-    }
-
-    .vf-kpi-label {
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #64748b;
-    }
-
-    .vf-kpi-value {
-        font-size: 20px;
-        font-weight: 700;
-        color: #1e293b;
-        margin-top: 4px;
-        line-height: 1.2;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .vf-kpi-sub {
-        font-size: 11px;
-        color: #64748b;
-        margin-top: 4px;
-    }
-
-    /* MAIN CARD */
-    .monitoring-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 20px;
-        color: #334155;
-        box-shadow: none;
-    }
-
-    .monitoring-card h5 {
-        color: #1e293b;
-        font-size: 14px;
-        font-weight: 700;
-    }
-
-    .vf-header-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 12px;
-    }
-
-    .monitoring-search {
-        width: 280px;
-        max-width: 100%;
-    }
-
-    .search-box {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        height: 32px;
-        background: #ffffff;
-        border: 1px solid #dbe3ed;
-        border-radius: 6px;
-        padding: 0 11px;
-    }
-
-    .search-box i {
-        color: #64748b;
-        font-size: 12px;
-    }
-
-    .search-box input {
-        width: 100%;
-        border: none;
-        outline: none;
-        color: #334155;
-        background: transparent;
-        font-size: 11.5px;
-    }
-
-    .search-box input::placeholder {
-        color: #94a3b8;
-    }
-
-    .search-box:focus-within {
-        border-color: #64748b;
-        box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.10);
-    }
-
-    /* TOOLBAR */
-    .monitoring-toolbar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 12px;
-        padding-bottom: 12px;
-        border-bottom: 1px solid #f1f5f9;
-    }
-
-    .vf-filter-group {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-
-    .vf-filter-select {
-        height: 30px;
-        padding: 0 26px 0 9px;
-        font-size: 11.5px;
-        color: #334155;
-        background-color: #ffffff;
-        border: 1px solid #dbe3ed;
-        border-radius: 6px;
-        width: auto;
-        min-width: 135px;
-    }
-
-    /* TABLE */
-    .monitoring-table-wrapper {
-        width: 100%;
-        max-height: 70vh;
-        overflow: auto;
-        border: 1px solid #dbe3ed;
-        border-radius: 4px;
-        background: #ffffff;
-    }
-
-    .excel-table.table {
-        width: 100%;
-        min-width: 920px;
-        margin: 0;
-        border-collapse: separate;
-        border-spacing: 0;
-        color: #334155;
-        font-size: 12px;
-    }
-
-    .excel-table.table thead th,
-    .excel-table.table tbody td {
-        border-right: 1px solid #dbe3ed;
-        border-bottom: 1px solid #dbe3ed;
-        padding: 10px 11px;
-        vertical-align: middle;
-        font-size: 12px;
-        line-height: 1.45;
-    }
-
-    .excel-table.table th:last-child,
-    .excel-table.table td:last-child {
-        border-right: none;
-    }
-
-    .excel-table.table tbody tr:last-child td {
-        border-bottom: none;
-    }
-
-    .excel-table.table thead th {
-        position: sticky;
-        top: 0;
-        z-index: 10;
-        background: #e9eef5;
-        color: #334155;
-        font-size: 12px;
-        font-weight: 700;
-        text-transform: none;
-        letter-spacing: normal;
-        white-space: nowrap;
-        border-bottom: 1px solid #cbd5e1;
-    }
-
-    .excel-table.table thead th:first-child {
-        background: #e2e8f0;
-    }
-
-    .excel-table.table tbody td {
-        background: #ffffff;
-        color: #475569;
-    }
-
-    .excel-table.table tbody tr:hover td {
-        background: #f8fafc;
-    }
-
-    .excel-table.table tbody tr.vf-row-focus td {
-        background: #eff6ff;
-    }
-
-    .customer-cell {
-        color: #1e293b;
-        font-weight: 600;
-    }
-
-    .project-code {
-        color: #1d4ed8;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-    .project-code:hover {
-        text-decoration: underline;
-    }
-
-    .vf-unit-pill {
-        display: inline-block;
-        background: #f1f5f9;
-        color: #334155;
-        border: 1px solid #e2e8f0;
-        font-size: 11px;
-        font-weight: 600;
-        padding: 2px 7px;
-        border-radius: 4px;
-    }
-
-    .status-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 3px 8px;
-        border-radius: 5px;
-        font-size: 11px;
-        font-weight: 700;
-        white-space: nowrap;
-    }
-
-    .status-verified { background: #dcfce7; color: #166534; }
-    .status-pending  { background: #fef3c7; color: #92400e; }
-    .status-rejected { background: #fee2e2; color: #991b1b; }
-
-    .vf-note-preview {
-        margin-top: 3px;
-        font-size: 11px;
-        color: #64748b;
-        max-width: 220px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .empty-state {
-        color: #64748b !important;
-        padding: 36px !important;
-        text-align: center;
-    }
-
-    /* MODAL PREVIEW + DECISION */
-    .vf-meta-box {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 12px 14px;
-        font-size: 12px;
-    }
-
-    .vf-meta-label {
-        font-size: 10.5px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-        color: #64748b;
-    }
-
-    .vf-meta-val {
-        font-size: 12px;
-        font-weight: 600;
-        color: #1e293b;
-        word-break: break-word;
-    }
-
-    .vf-preview-frame {
-        border: 1px solid #dbe3ed;
-        border-radius: 8px;
-        background: #f8fafc;
-        overflow: hidden;
-    }
-
-    /* THREE-DOTS ACTION MENU */
-    .detail-button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        border: none;
-        border-radius: 5px;
-        background: transparent;
-        color: #475569;
-        font-size: 15px;
-        cursor: pointer;
-    }
-
-    .detail-button:hover {
-        background: #f1f5f9;
-        color: #1e293b;
-    }
-
-    .action-menu {
-        min-width: 155px;
-        padding: 5px;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 7px;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-    }
-
-    .action-menu .dropdown-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 7px 10px;
-        border-radius: 5px;
-        color: #334155;
-        font-size: 12px;
-    }
-
-    .action-menu .dropdown-item:hover {
-        background: #f1f5f9;
-        color: #1e293b;
-    }
-
-    .vf-confirm-banner {
-        border-radius: 8px;
-        padding: 12px 14px;
-        font-size: 12px;
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-    }
-
-    .vf-confirm-banner.is-verify {
-        background: #f0fdf4;
-        border: 1px solid #bbf7d0;
-        color: #166534;
-    }
-
-    .vf-confirm-banner.is-reject {
-        background: #fef2f2;
-        border: 1px solid #fecaca;
-        color: #991b1b;
-    }
-
-    .monitoring-pagination {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        padding-top: 13px;
-    }
-
-    .pagination-info {
-        color: #64748b;
-        font-size: 11.5px;
-    }
-
-    .monitoring-pagination .pagination {
-        margin: 0;
-        gap: 3px;
-    }
-
-    .monitoring-pagination .page-link {
-        background: #fff;
-        border: 1px solid #dbe3ed;
-        color: #475569;
-        font-size: 11.5px;
-        border-radius: 5px;
-    }
-
-    .monitoring-pagination .page-item.active .page-link {
-        background: #1e3a8a;
-        border-color: #1e3a8a;
-        color: #fff;
-    }
-</style>
-
 <div class="vf-wrapper">
 
     {{-- SUMMARY STRIP --}}
+    @php
+        $totalQueueCount = (int) ($counts['pending'] ?? 0) + (int) ($counts['verified'] ?? 0) + (int) ($counts['rejected'] ?? 0);
+        $pendingShare = $totalQueueCount > 0 ? round((($counts['pending'] ?? 0) / $totalQueueCount) * 100, 1) : 0;
+        $verifiedShare = $totalQueueCount > 0 ? round((($counts['verified'] ?? 0) / $totalQueueCount) * 100, 1) : 0;
+        $rejectedShare = $totalQueueCount > 0 ? round((($counts['rejected'] ?? 0) / $totalQueueCount) * 100, 1) : 0;
+    @endphp
     <div class="row g-3 mb-3">
         <div class="col-md-4">
             <a href="{{ route('verifications.index', array_filter(['status' => 'pending', 'unit' => $unit, 'search' => $search])) }}"
-               class="vf-kpi-card {{ $status === 'pending' ? 'active' : '' }}">
-                <div class="vf-kpi-label">{{ __('Pending Verification') }} ({{ __('Pending') }})</div>
-                <div class="vf-kpi-value">{{ number_format($counts['pending']) }}</div>
-                <div class="vf-kpi-sub">{{ __('Documents newly uploaded by UB (AMS), US, UO') }}</div>
+               class="vf-kpi-card vf-kpi-pending {{ $status === 'pending' ? 'active' : '' }}">
+                <div class="vf-kpi-top">
+                    <div>
+                        <div class="vf-kpi-label">{{ __('Pending Verification') }}</div>
+                        <div class="vf-kpi-value">{{ number_format($counts['pending']) }}</div>
+                    </div>
+                    <div class="vf-kpi-icon">
+                        <i class="bi bi-hourglass-split"></i>
+                    </div>
+                </div>
+                <div class="vf-kpi-footer">
+                    <span class="vf-kpi-sub">{{ __('Documents newly uploaded by UB (AMS), US, UO') }}</span>
+                    <span class="vf-kpi-pct">{{ number_format($pendingShare, 1) }}%</span>
+                </div>
             </a>
         </div>
 
         <div class="col-md-4">
             <a href="{{ route('verifications.index', array_filter(['status' => 'verified', 'unit' => $unit, 'search' => $search])) }}"
-               class="vf-kpi-card {{ $status === 'verified' ? 'active' : '' }}">
-                <div class="vf-kpi-label">{{ __('Verified') }}</div>
-                <div class="vf-kpi-value">{{ number_format($counts['verified']) }}</div>
-                <div class="vf-kpi-sub">{{ __('Documents approved by UI') }}</div>
+               class="vf-kpi-card vf-kpi-verified {{ $status === 'verified' ? 'active' : '' }}">
+                <div class="vf-kpi-top">
+                    <div>
+                        <div class="vf-kpi-label">{{ __('Verified') }}</div>
+                        <div class="vf-kpi-value">{{ number_format($counts['verified']) }}</div>
+                    </div>
+                    <div class="vf-kpi-icon">
+                        <i class="bi bi-patch-check-fill"></i>
+                    </div>
+                </div>
+                <div class="vf-kpi-footer">
+                    <span class="vf-kpi-sub">{{ __('Documents approved by UI') }}</span>
+                    <span class="vf-kpi-pct">{{ number_format($verifiedShare, 1) }}%</span>
+                </div>
             </a>
         </div>
 
         <div class="col-md-4">
             <a href="{{ route('verifications.index', array_filter(['status' => 'rejected', 'unit' => $unit, 'search' => $search])) }}"
-               class="vf-kpi-card {{ $status === 'rejected' ? 'active' : '' }}">
-                <div class="vf-kpi-label">{{ __('Rejected / Revision Needed') }}</div>
-                <div class="vf-kpi-value">{{ number_format($counts['rejected']) }}</div>
-                <div class="vf-kpi-sub">{{ __('Returned to respective unit for re-upload') }}</div>
+               class="vf-kpi-card vf-kpi-rejected {{ $status === 'rejected' ? 'active' : '' }}">
+                <div class="vf-kpi-top">
+                    <div>
+                        <div class="vf-kpi-label">{{ __('Rejected / Revision Needed') }}</div>
+                        <div class="vf-kpi-value">{{ number_format($counts['rejected']) }}</div>
+                    </div>
+                    <div class="vf-kpi-icon">
+                        <i class="bi bi-x-octagon-fill"></i>
+                    </div>
+                </div>
+                <div class="vf-kpi-footer">
+                    <span class="vf-kpi-sub">{{ __('Returned to respective unit for re-upload') }}</span>
+                    <span class="vf-kpi-pct">{{ number_format($rejectedShare, 1) }}%</span>
+                </div>
             </a>
         </div>
     </div>
@@ -491,8 +132,12 @@
                 </div>
             </div>
 
-            <div class="monitoring-toolbar">
-                <div class="vf-filter-group">
+            <div class="monitoring-toolbar justify-content-end">
+                <div class="vf-filter-group justify-content-end ms-auto">
+                    <a href="{{ route('verifications.index') }}" class="btn btn-sm lt-reset-btn">
+                        <i class="bi bi-arrow-counterclockwise"></i> {{ __('Reset') }}
+                    </a>
+
                     <select name="status" class="form-select form-select-sm vf-filter-select js-vf-auto-submit" aria-label="{{ __('Status') }}">
                         <option value="pending" @selected($status === 'pending')>{{ __('Pending Verification') }} ({{ $counts['pending'] }})</option>
                         <option value="verified" @selected($status === 'verified')>{{ __('Verified') }} ({{ $counts['verified'] }})</option>
@@ -507,10 +152,6 @@
                         <option value="UO" @selected($unit === 'UO')>UO (Operation)</option>
                     </select>
                 </div>
-
-                <a href="{{ route('verifications.index') }}" class="btn btn-sm btn-secondary">
-                    <i class="bi bi-arrow-counterclockwise"></i> {{ __('Reset') }}
-                </a>
             </div>
         </form>
 

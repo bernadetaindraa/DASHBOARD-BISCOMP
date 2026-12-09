@@ -49,40 +49,6 @@
 </div> -->
 
 
-<style>
-    .incomplete-code-link {
-        color: var(--brand-blue, #0052B4);
-        text-decoration: none;
-        font-weight: 700;
-        transition: color 0.15s ease;
-    }
-
-    .incomplete-code-link:hover {
-        color: #003b82;
-        text-decoration: underline;
-    }
-
-    .incomplete-ams-link {
-        background: transparent;
-        border: none;
-        padding: 0;
-        margin: 0;
-        color: #1e293b;
-        font-weight: 600;
-        text-align: left;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        transition: color 0.15s ease;
-    }
-
-    .incomplete-ams-link:hover {
-        color: var(--brand-blue, #0052B4);
-        text-decoration: underline;
-    }
-</style>
-
 {{-- ==========================================
      SUMMARY STATISTICS CARDS
 ========================================== --}}
@@ -115,19 +81,19 @@
         <div class="stat-card stat-card-accent-blue h-100 p-3">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="stat-label text-uppercase text-muted" style="font-size: 10pt; letter-spacing: 0.5px;">
+                    <div class="stat-label text-uppercase" style="font-size: 10pt; letter-spacing: 0.5px;">
                         {{ __('Total Projects') }}
                     </div>
                     <div class="stat-value fw-bold my-1" style="font-size: 18pt;">
                         {{ number_format($totalProjects) }}
                     </div>
                 </div>
-                <div class="stat-icon fs-4 text-muted">
+                <div class="stat-icon fs-4">
                     <i class="bi bi-folder2-open"></i>
                 </div>
             </div>
-            <div class="stat-description text-muted" style="font-size: 10pt;">
-                <strong>{{ number_format($totalPeriods) }}</strong> {{ __('project periods') }}
+            <div class="stat-description mt-1" style="font-size: 10pt;">
+                <span class="stat-meta-pill">{{ number_format($totalPeriods) }} {{ __('project periods') }}</span>
             </div>
         </div>
     </div>
@@ -156,21 +122,21 @@
 
     {{-- CARD 4: UNVERIFIED DOCUMENTS --}}
     <div class="col-xl-3 col-md-6">
-        <div class="stat-card stat-card-accent-teal h-100 p-3">
+        <div class="stat-card stat-card-accent-danger h-100 p-3">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="stat-label text-uppercase text-muted" style="font-size: 10pt; letter-spacing: 0.5px;">
+                    <div class="stat-label text-uppercase" style="font-size: 10pt; letter-spacing: 0.5px;">
                         {{ __('Unverified Documents') }}
                     </div>
-                    <div class="stat-value text-danger fw-bold my-1" style="font-size: 18pt;">
+                    <div class="stat-value fw-bold my-1" style="font-size: 18pt;">
                         {{ number_format($incompleteDocuments) }}
                     </div>
                 </div>
-                <div class="stat-icon fs-4 text-danger">
+                <div class="stat-icon fs-4">
                     <i class="bi bi-exclamation-octagon-fill"></i>
                 </div>
             </div>
-            <div class="stat-description text-muted" style="font-size: 10pt;">
+            <div class="stat-description mt-1" style="font-size: 10pt;">
                 {{ __('Pending or rejected documents') }}
             </div>
         </div>
@@ -205,10 +171,10 @@
         <div class="content-card p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="fw-bold mb-0" style="color: var(--brand-navy); font-size: 13pt;">
-                    <i class="bi bi-people-fill me-2 text-danger"></i>
+                    <i class="bi bi-people-fill me-2 text-primary"></i>
                     {{ __('Incomplete Projects by AMS') }}
                 </h6>
-                <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size: 9pt;">{{ __('Needs Attention') }}</span>
+                <span class="badge bg-light text-secondary border" style="font-size: 9pt;">{{ __('Needs Attention') }}</span>
             </div>
 
             <div class="table-responsive">
@@ -242,10 +208,8 @@
                                         </button>
                                     </div>
                                 </td>
-                                <td class="text-center">
-                                    <span class="badge bg-danger px-2 py-1" style="font-size: 9pt;">
-                                        {{ $row->total }} {{ __('Projects') }}
-                                    </span>
+                                <td class="text-center fw-semibold text-dark">
+                                    {{ $row->total }} {{ __('Projects') }}
                                 </td>
                             </tr>
                         @empty
@@ -265,21 +229,24 @@
     {{-- BAWAH: 10 PROJECT DENGAN PERSENTASE KEPATUHAN TERENDAH --}}
     <div class="col-xl-12">
         <div class="content-card p-3">
-            <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
                 <h6 class="fw-bold mb-0" style="color: var(--brand-navy); font-size: 13pt;">
-                    <i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>
+                    <i class="bi bi-list-check me-2 text-primary"></i>
                     {{ __('Lowest Compliance Projects (Top 10)') }}
                 </h6>
-                <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size: 9pt;">{{ __('Needs Attention') }}</span>
+                <span class="badge bg-light text-secondary border" style="font-size: 9pt;">Top 10</span>
             </div>
 
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" style="font-size: 10pt;">
+                <table class="table table-hover align-middle mb-0 incomplete-compact-table">
                     <thead class="table-light">
                         <tr>
-                            <th class="py-2">{{ __('Project Code / Customer') }}</th>
-                            <th class="py-2">{{ __('AMS') }}</th>
-                            <th class="text-center py-2">{{ __('Compliance') }}</th>
+                            <th>{{ __('Customer') }}</th>
+                            <th class="text-nowrap">{{ __('Project Code') }}</th>
+                            <th>{{ __('AMS') }}</th>
+                            <th class="text-nowrap">{{ __('Start Date') }}</th>
+                            <th class="text-nowrap">{{ __('End Date') }}</th>
+                            <th class="text-end">{{ __('Compliance') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -292,17 +259,22 @@
                                     ?? ($total > 0 ? round(($verified / $total) * 100) : 0);
                                 $amsKey = $period->ams_user_id ? (string) $period->ams_user_id : 'unassigned';
                                 $amsName = $period->amsUser->name ?? __('Unassigned AMS');
+                                $startDateText = $period->start_date ? \Carbon\Carbon::parse($period->start_date)->format('d M Y') : '-';
+                                $endDateText = $period->end_date ? \Carbon\Carbon::parse($period->end_date)->format('d M Y') : '-';
                             @endphp
                             <tr>
-                                <td>
+                                <td class="text-dark">
+                                    {{ $period->project->customer_name ?? '-' }}
+                                </td>
+                                <td class="text-nowrap">
                                     <a href="{{ route('projects.show', $period->project_id) }}"
                                        class="incomplete-code-link"
                                        title="{{ __('View project detail') }}">
                                         {{ $period->project->project_code ?? '-' }}
                                     </a>
-                                    <div class="text-muted" style="font-size: 8.5pt;">{{ $period->project->customer_name ?? '-' }} ({{ __('Period') }} {{ $period->period_number }})</div>
+                                    <span class="text-muted ms-1" style="font-size: 11px;">(P{{ $period->period_number }})</span>
                                 </td>
-                                <td>
+                                <td class="text-nowrap">
                                     <button type="button"
                                             class="incomplete-ams-link js-open-ams-projects-modal"
                                             data-bs-toggle="modal"
@@ -313,16 +285,16 @@
                                         <span>{{ $amsName }}</span>
                                     </button>
                                 </td>
-                                <td class="text-center">
-                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 fw-bold" style="font-size: 9pt;">
-                                        {{ $percentage }}%
-                                    </span>
-                                    <div class="text-muted mt-1" style="font-size: 8pt;">{{ $verified }}/{{ $total }} {{ __('docs') }}</div>
+                                <td class="text-nowrap text-secondary">{{ $startDateText }}</td>
+                                <td class="text-nowrap text-secondary">{{ $endDateText }}</td>
+                                <td class="text-end text-nowrap">
+                                    <span class="fw-semibold text-dark">{{ $percentage }}%</span>
+                                    <span class="text-muted ms-1" style="font-size: 11px;">({{ $verified }}/{{ $total }})</span>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="3" class="text-center text-muted py-3">
+                                <td colspan="6" class="text-center text-muted py-3">
                                     <i class="bi bi-check-circle text-success fs-5 d-block mb-1"></i>
                                     {{ __('No projects found.') }}
                                 </td>

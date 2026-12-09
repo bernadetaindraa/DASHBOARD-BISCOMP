@@ -13,538 +13,27 @@
 @section('heading', __('Project List'))
 
 @section('header-actions')
-    @if($permissions['create'] ?? false)
-        <a href="{{ route('projects.create') }}" class="btn btn-primary btn-sm">
-            <i class="bi bi-plus-lg"></i>
-            <span>{{ __('Add Project') }}</span>
-        </a>
-    @endif
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        @if(in_array(auth()->user()?->role?->code, ['ADMIN', 'UI'], true))
+            <button type="button"
+                    class="btn btn-success btn-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#annualReportExportModal">
+                <i class="bi bi-file-earmark-spreadsheet"></i>
+                <span>{{ __('Annual Report') }}</span>
+            </button>
+        @endif
+
+        @if($permissions['create'] ?? false)
+            <a href="{{ route('projects.create') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg"></i>
+                <span>{{ __('Add Project') }}</span>
+            </a>
+        @endif
+    </div>
 @endsection
 
 @section('content')
-
-<style>
-    .pi-wrapper {
-        font-size: 12px;
-        line-height: 1.5;
-        color: #334155;
-    }
-
-    .pi-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        overflow: hidden;
-        box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
-    }
-
-    /* FILAMENT-STYLE TOOLBAR */
-    .pi-toolbar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px;
-        padding: 12px 16px;
-        border-bottom: 1px solid #e2e8f0;
-        background: #ffffff;
-    }
-
-    .pi-toolbar-left {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
-        min-height: 32px;
-    }
-
-    .pi-toolbar-right {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-left: auto;
-    }
-
-    .pi-filter-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 3px 9px;
-        border-radius: 999px;
-        background: #eff6ff;
-        border: 1px solid #bfdbfe;
-        color: #1d4ed8;
-        font-size: 11px;
-        font-weight: 600;
-    }
-
-    .pi-search-box {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 240px;
-        max-width: 100%;
-        height: 34px;
-        background: #ffffff;
-        border: 1px solid #dbe3ed;
-        border-radius: 8px;
-        padding: 0 11px;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .pi-search-box i {
-        color: #94a3b8;
-        font-size: 13px;
-    }
-
-    .pi-search-box input {
-        width: 100%;
-        border: none;
-        outline: none;
-        background: transparent;
-        color: #334155;
-        font-size: 12px;
-    }
-
-    .pi-search-box input::placeholder {
-        color: #94a3b8;
-    }
-
-    .pi-search-box:focus-within {
-        border-color: var(--brand-blue, #0052B4);
-        box-shadow: 0 0 0 3px rgba(0, 82, 180, 0.10);
-    }
-
-    .pi-icon-trigger {
-        position: relative;
-        width: 34px;
-        height: 34px;
-        border-radius: 8px;
-        border: 1px solid #dbe3ed;
-        background: #ffffff;
-        color: #475569;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 14px;
-        cursor: pointer;
-        transition: all 0.15s ease;
-    }
-
-    .pi-icon-trigger:hover {
-        background: #f8fafc;
-        color: var(--brand-blue, #0052B4);
-        border-color: #cbd5e1;
-    }
-
-    .pi-icon-trigger.has-active {
-        border-color: #93c5fd;
-        background: #eff6ff;
-        color: var(--brand-blue, #0052B4);
-    }
-
-    .pi-filter-badge {
-        position: absolute;
-        top: -5px;
-        right: -5px;
-        min-width: 17px;
-        height: 17px;
-        padding: 0 4px;
-        border-radius: 999px;
-        background: var(--brand-teal, #0D9488);
-        color: #ffffff;
-        font-size: 10px;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border: 2px solid #ffffff;
-    }
-
-    .pi-filter-badge.is-zero {
-        background: #94a3b8;
-    }
-
-    .pi-popover-menu {
-        width: 280px;
-        padding: 14px;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
-        font-size: 12px;
-    }
-
-    .pi-columns-menu {
-        width: 220px;
-        padding: 10px 12px;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
-        font-size: 12px;
-    }
-
-    .pi-col-toggle-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 4px 2px;
-        cursor: pointer;
-        color: #334155;
-        font-size: 12px;
-        user-select: none;
-    }
-
-    .pi-col-toggle-item input {
-        cursor: pointer;
-    }
-
-    /* TABLE WRAPPER & MONITORING EXCEL FORMAT */
-    .pi-table-wrapper {
-        width: 100%;
-        max-height: 72vh;
-        overflow: auto;
-        background: #ffffff;
-        scrollbar-width: thin;
-        scrollbar-color: #94a3b8 #f1f5f9;
-    }
-
-    .pi-table-wrapper::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
-    }
-
-    .pi-table-wrapper::-webkit-scrollbar-track {
-        background: #f1f5f9;
-    }
-
-    .pi-table-wrapper::-webkit-scrollbar-thumb {
-        background: #94a3b8;
-        border-radius: 8px;
-    }
-
-    .excel-table.table {
-        width: max-content;
-        min-width: 100%;
-        margin: 0;
-        border-collapse: separate;
-        border-spacing: 0;
-        color: #334155;
-        font-size: 12px;
-    }
-
-    .excel-table.table th,
-    .excel-table.table td {
-        border-right: 1px solid #dbe3ed;
-        border-bottom: 1px solid #dbe3ed;
-        padding: 10px 10px;
-        vertical-align: middle;
-        font-size: 12px;
-        line-height: 1.45;
-    }
-
-    .excel-table.table th:last-child,
-    .excel-table.table td:last-child {
-        border-right: none;
-    }
-
-    .excel-table.table thead th {
-        position: sticky;
-        top: 0;
-        z-index: 20;
-        background: #e9eef5 !important;
-        color: #334155 !important;
-        font-size: 12px;
-        font-weight: 700;
-        text-align: left;
-        white-space: nowrap;
-        text-transform: none;
-        letter-spacing: 0;
-        height: 40px;
-    }
-
-    .excel-table.table thead th:first-child {
-        background: #e2e8f0 !important;
-    }
-
-    .excel-table.table tbody td {
-        background: #ffffff;
-        color: #475569;
-    }
-
-    .excel-table.table tbody tr:hover td {
-        background: #f8fafc;
-    }
-
-    .excel-table.table .sticky-action {
-        position: sticky;
-        right: 0;
-        z-index: 15;
-        background: #ffffff !important;
-        box-shadow: -4px 0 6px rgba(15, 23, 42, 0.05);
-    }
-
-    .excel-table.table tbody tr:hover td.sticky-action {
-        background: #f8fafc !important;
-    }
-
-    .excel-table.table thead th.sticky-action {
-        z-index: 30;
-        background: #e9eef5 !important;
-    }
-
-    .sort-button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-        width: 100%;
-        padding: 0;
-        border: none;
-        background: transparent;
-        color: inherit;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        text-align: left;
-    }
-
-    .sort-button:hover {
-        color: #1d4ed8;
-    }
-
-    .sort-icon {
-        color: #94a3b8;
-        font-size: 11px;
-        flex-shrink: 0;
-    }
-
-    .sort-button.active .sort-icon {
-        color: #1d4ed8;
-    }
-
-    .customer-cell {
-        color: #1e293b !important;
-        font-weight: 600;
-        min-width: 175px;
-        max-width: 240px;
-        white-space: normal;
-    }
-
-    .project-code-link {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        color: #1d4ed8;
-        font-weight: 600;
-        font-size: 12px;
-        text-decoration: none;
-        white-space: nowrap;
-    }
-
-    .project-code-link:hover {
-        color: #1e3a8a;
-        text-decoration: underline;
-    }
-
-    .group-pill {
-        display: inline-block;
-        padding: 2px 8px;
-        border-radius: 999px;
-        background: #f1f5f9;
-        border: 1px solid #e2e8f0;
-        color: #475569;
-        font-size: 11px;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-
-    /* DOCUMENT STATUS ICONS (MATCHING MONITORING.BLADE.PHP) */
-    .document-status {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 23px;
-        height: 23px;
-        border-radius: 50%;
-        font-size: 12px;
-        font-weight: 700;
-    }
-
-    .document-verified {
-        background: #dcfce7;
-        color: #16a34a;
-    }
-
-    .document-pending {
-        background: #fef3c7;
-        color: #d97706;
-    }
-
-    .document-rejected {
-        background: #fee2e2;
-        color: #dc2626;
-    }
-
-    .document-empty {
-        background: #f1f5f9;
-        color: #94a3b8;
-    }
-
-    /* COMPLIANCE CELL */
-    .compliance-cell {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 7px;
-        min-width: 100px;
-        font-size: 11px;
-        font-weight: 700;
-        color: #1e293b;
-    }
-
-    .compliance-progress {
-        width: 55px;
-        height: 6px;
-        background: #e2e8f0;
-        border-radius: 10px;
-        overflow: hidden;
-    }
-
-    .compliance-progress-bar {
-        height: 100%;
-        background: #2563eb;
-        border-radius: 10px;
-    }
-
-    /* ACTION MENU */
-    .detail-button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        border: none;
-        border-radius: 6px;
-        background: transparent;
-        color: #475569;
-        font-size: 14px;
-        cursor: pointer;
-    }
-
-    .detail-button:hover {
-        background: #f1f5f9;
-        color: #1e293b;
-    }
-
-    .action-menu {
-        min-width: 150px;
-        padding: 5px;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-    }
-
-    .action-menu .dropdown-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 7px 9px;
-        border-radius: 5px;
-        color: #334155;
-        font-size: 12px;
-    }
-
-    .action-menu .dropdown-item:hover {
-        background: #f1f5f9;
-        color: #1e293b;
-    }
-
-    /* LEGEND & PAGINATION FOOTER */
-    .pi-footer-legend {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 16px;
-        padding: 10px 16px;
-        border-top: 1px solid #e2e8f0;
-        background: #fcfcfd;
-        font-size: 11px;
-        color: #64748b;
-    }
-
-    .legend-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        display: inline-block;
-        margin-right: 5px;
-    }
-
-    .dot-verified { background: #16a34a; }
-    .dot-pending { background: #d97706; }
-    .dot-rejected { background: #dc2626; }
-    .dot-empty { background: #cbd5e1; }
-
-    .pi-pagination {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        padding: 12px 16px;
-        border-top: 1px solid #e2e8f0;
-        background: #ffffff;
-    }
-
-    .pagination-info {
-        color: #64748b;
-        font-size: 11.5px;
-    }
-
-    .pagination-controls {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 9px;
-    }
-
-    .pagination-controls label {
-        color: #64748b;
-        font-size: 11px;
-        margin: 0;
-    }
-
-    .per-page-select {
-        background: #ffffff;
-        border: 1px solid #dbe3ed;
-        border-radius: 6px;
-        padding: 4px 8px;
-        color: #334155;
-        font-size: 11.5px;
-    }
-
-    .pi-pagination .pagination {
-        margin: 0;
-        gap: 3px;
-    }
-
-    .pi-pagination .page-link {
-        background: #ffffff;
-        border: 1px solid #dbe3ed;
-        color: #475569;
-        font-size: 11.5px;
-        border-radius: 5px;
-    }
-
-    .pi-pagination .page-item.active .page-link {
-        background: #1e3a8a;
-        border-color: #1e3a8a;
-        color: #ffffff;
-    }
-
-    .col-hidden {
-        display: none !important;
-    }
-</style>
 
 @php
     $documentColumns = [
@@ -559,6 +48,7 @@
 
     $toggleableColumns = [
         'col-group' => __('Group'),
+        'col-status' => __('Status'),
         'col-year' => __('Year'),
         'col-ams' => __('AMS'),
         'col-start' => __('Start Date'),
@@ -577,140 +67,72 @@
 <div class="pi-wrapper">
     <div class="pi-card">
 
-        {{-- TOOLBAR (SEARCH + FILTER POPOVER + COLUMN TOGGLE) --}}
-        <div class="pi-toolbar">
+        {{-- TOOLBAR (LEFT SEARCH + RIGHT AUTO-SUBMIT FILTERS & COLUMN TOGGLE) --}}
+        <form method="GET" action="{{ route('projects.index') }}" id="projectSearchForm" class="pi-toolbar">
+            <input type="hidden" name="per_page" value="{{ request('per_page', $perPage ?? 15) }}" id="projectSearchPerPage">
+
             <div class="pi-toolbar-left">
-                @if(request('year'))
-                    <span class="pi-filter-chip">{{ __('Year') }}: {{ request('year') }}</span>
-                @endif
-                @if(request('group'))
-                    <span class="pi-filter-chip">{{ __('Group') }}: {{ request('group') }}</span>
-                @endif
-                @if(request('ams_user_id'))
-                    @php
-                        $selectedAms = request('ams_user_id') === 'unassigned'
-                            ? __('Unassigned')
-                            : ($amsUsers->firstWhere('id', (int) request('ams_user_id'))->name ?? '-');
-                    @endphp
-                    <span class="pi-filter-chip">{{ __('AMS') }}: {{ $selectedAms }}</span>
-                @endif
-                @if(request('compliance'))
-                    <span class="pi-filter-chip">
-                        {{ __('Compliance') }}: {{ request('compliance') === 'complete' ? __('Complete') : __('Incomplete') }}
-                    </span>
-                @endif
-                @if(($activeFilterCount ?? 0) > 0 || request()->filled('search'))
-                    <a href="{{ route('projects.index', ['per_page' => request('per_page', $perPage ?? 15)]) }}"
-                       class="text-decoration-none text-danger fw-semibold ms-1 hover-underline"
-                       style="font-size: 11.5px;">
-                        {{ __('Reset') }}
-                    </a>
-                @endif
+                {{-- SEARCH --}}
+                <div class="pi-search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text"
+                           name="search"
+                           id="projectSearchInput"
+                           value="{{ request('search') }}"
+                           autocomplete="off"
+                           placeholder="{{ __('Search') }}...">
+                </div>
             </div>
 
-            <div class="pi-toolbar-right">
-                {{-- SEARCH --}}
-                <form method="GET" action="{{ route('projects.index') }}" id="projectSearchForm">
-                    <input type="hidden" name="per_page" value="{{ request('per_page', $perPage ?? 15) }}" id="projectSearchPerPage">
-                    @if(request('year'))<input type="hidden" name="year" value="{{ request('year') }}">@endif
-                    @if(request('group'))<input type="hidden" name="group" value="{{ request('group') }}">@endif
-                    @if(request('ams_user_id'))<input type="hidden" name="ams_user_id" value="{{ request('ams_user_id') }}">@endif
-                    @if(request('compliance'))<input type="hidden" name="compliance" value="{{ request('compliance') }}">@endif
+            <div class="pi-toolbar-right flex-wrap justify-content-end">
+                @if(($activeFilterCount ?? 0) > 0 || request()->filled('search'))
+                    <a href="{{ route('projects.index', ['per_page' => request('per_page', $perPage ?? 15)]) }}"
+                       class="btn btn-sm lt-reset-btn">
+                        <i class="bi bi-arrow-counterclockwise"></i> {{ __('Reset') }}
+                    </a>
+                @endif
 
-                    <div class="pi-search-box">
-                        <i class="bi bi-search"></i>
-                        <input type="text"
-                               name="search"
-                               id="projectSearchInput"
-                               value="{{ request('search') }}"
-                               placeholder="{{ __('Search') }}...">
-                    </div>
-                </form>
+                <select name="year" class="form-select form-select-sm pi-filter-select" aria-label="{{ __('Year') }}" onchange="this.form.submit()">
+                    <option value="">{{ __('All Years') }}</option>
+                    @foreach($years as $year)
+                        <option value="{{ $year }}" {{ (string) request('year') === (string) $year ? 'selected' : '' }}>
+                            {{ $year }}
+                        </option>
+                    @endforeach
+                </select>
 
-                {{-- FILTER DROPDOWN BUTTON --}}
-                <div class="dropdown">
-                    <button type="button"
-                            class="pi-icon-trigger {{ ($activeFilterCount ?? 0) > 0 ? 'has-active' : '' }}"
-                            data-bs-toggle="dropdown"
-                            data-bs-auto-close="outside"
-                            aria-expanded="false"
-                            title="{{ __('Filter Projects') }}">
-                        <i class="bi bi-funnel-fill"></i>
-                        <span class="pi-filter-badge {{ ($activeFilterCount ?? 0) === 0 ? 'is-zero' : '' }}">
-                            {{ $activeFilterCount ?? 0 }}
-                        </span>
-                    </button>
+                <select name="group" class="form-select form-select-sm pi-filter-select" aria-label="{{ __('Group') }}" onchange="this.form.submit()">
+                    <option value="">{{ __('All Groups') }}</option>
+                    @foreach($groups as $grp)
+                        <option value="{{ $grp }}" {{ request('group') === $grp ? 'selected' : '' }}>
+                            {{ $grp }}
+                        </option>
+                    @endforeach
+                </select>
 
-                    <div class="dropdown-menu dropdown-menu-end pi-popover-menu mt-2">
-                        <form method="GET" action="{{ route('projects.index') }}">
-                            <input type="hidden" name="per_page" value="{{ request('per_page', $perPage ?? 15) }}">
-                            @if(request('search'))
-                                <input type="hidden" name="search" value="{{ request('search') }}">
-                            @endif
+                <select name="ams_user_id" class="form-select form-select-sm pi-filter-select" aria-label="{{ __('AMS') }}" onchange="this.form.submit()">
+                    <option value="">{{ __('All AMS') }}</option>
+                    @foreach($amsUsers as $ams)
+                        <option value="{{ $ams->id }}" {{ (string) request('ams_user_id') === (string) $ams->id ? 'selected' : '' }}>
+                            {{ $ams->name }}
+                        </option>
+                    @endforeach
+                    <option value="unassigned" {{ request('ams_user_id') === 'unassigned' ? 'selected' : '' }}>
+                        {{ __('Unassigned') }}
+                    </option>
+                </select>
 
-                            <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                                <span class="fw-bold text-dark">{{ __('Filter Projects') }}</span>
-                                <a href="{{ route('projects.index', array_filter(['search' => request('search'), 'per_page' => request('per_page', $perPage ?? 15)])) }}"
-                                   class="text-danger text-decoration-none hover-underline"
-                                   style="font-size: 11px;">
-                                    {{ __('Reset') }}
-                                </a>
-                            </div>
+                <select name="status" class="form-select form-select-sm pi-filter-select" aria-label="{{ __('Project Status') }}" onchange="this.form.submit()">
+                    <option value="">{{ __('All Status') }}</option>
+                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
+                    <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
+                </select>
 
-                            <div class="mb-2">
-                                <label class="form-label fw-semibold text-secondary mb-1" style="font-size: 11px;">{{ __('Year') }}</label>
-                                <select name="year" class="form-select form-select-sm">
-                                    <option value="">{{ __('All Years') }}</option>
-                                    @foreach($years as $year)
-                                        <option value="{{ $year }}" {{ (string) request('year') === (string) $year ? 'selected' : '' }}>
-                                            {{ $year }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <div class="mb-2">
-                                <label class="form-label fw-semibold text-secondary mb-1" style="font-size: 11px;">{{ __('Group') }}</label>
-                                <select name="group" class="form-select form-select-sm">
-                                    <option value="">{{ __('All Groups') }}</option>
-                                    @foreach($groups as $grp)
-                                        <option value="{{ $grp }}" {{ request('group') === $grp ? 'selected' : '' }}>
-                                            {{ $grp }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <div class="mb-2">
-                                <label class="form-label fw-semibold text-secondary mb-1" style="font-size: 11px;">{{ __('AMS') }}</label>
-                                <select name="ams_user_id" class="form-select form-select-sm">
-                                    <option value="">{{ __('All AMS') }}</option>
-                                    @foreach($amsUsers as $ams)
-                                        <option value="{{ $ams->id }}" {{ (string) request('ams_user_id') === (string) $ams->id ? 'selected' : '' }}>
-                                            {{ $ams->name }}
-                                        </option>
-                                    @endforeach
-                                    <option value="unassigned" {{ request('ams_user_id') === 'unassigned' ? 'selected' : '' }}>
-                                        {{ __('Unassigned') }}
-                                    </option>
-                                </select>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold text-secondary mb-1" style="font-size: 11px;">{{ __('Compliance Status') }}</label>
-                                <select name="compliance" class="form-select form-select-sm">
-                                    <option value="">{{ __('All Status') }}</option>
-                                    <option value="complete" {{ request('compliance') === 'complete' ? 'selected' : '' }}>{{ __('Complete') }} (100%)</option>
-                                    <option value="incomplete" {{ request('compliance') === 'incomplete' ? 'selected' : '' }}>{{ __('Incomplete') }} (&lt;100%)</option>
-                                </select>
-                            </div>
-
-                            <button type="submit" class="btn btn-primary btn-sm w-100">
-                                <i class="bi bi-funnel"></i> {{ __('Apply') }}
-                            </button>
-                        </form>
-                    </div>
-                </div>
+                <select name="compliance" class="form-select form-select-sm pi-filter-select" aria-label="{{ __('Compliance Status') }}" onchange="this.form.submit()">
+                    <option value="">{{ __('Compliance') }}: {{ __('All') }}</option>
+                    <option value="complete" {{ request('compliance') === 'complete' ? 'selected' : '' }}>{{ __('Complete') }} (100%)</option>
+                    <option value="incomplete" {{ request('compliance') === 'incomplete' ? 'selected' : '' }}>{{ __('Incomplete') }} (&lt;100%)</option>
+                </select>
 
                 {{-- COLUMN VISIBILITY TOGGLE BUTTON --}}
                 <div class="dropdown">
@@ -743,10 +165,39 @@
                     </div>
                 </div>
             </div>
+        </form>
+
+        {{-- FREEZE COLUMNS & TABLE OPTIONS TOOLBAR --}}
+        <div class="pi-freeze-bar">
+            <div class="freeze-controls">
+                <span>{{ __('Freeze Panes:') }}</span>
+                <button type="button" id="piFreezeMinus" title="-">
+                    <i class="bi bi-dash"></i>
+                </button>
+                <span class="freeze-count" id="piFreezeCount">3 cols</span>
+                <button type="button" id="piFreezePlus" title="+">
+                    <i class="bi bi-plus"></i>
+                </button>
+            </div>
+
+            <div class="table-options">
+                <label>
+                    <input type="checkbox" id="piFreezeActions" checked>
+                    {{ __('Freeze Actions (Right)') }}
+                </label>
+                <label>
+                    <input type="checkbox" id="piStickyHeader" checked>
+                    {{ __('Sticky Header') }}
+                </label>
+                <label>
+                    <input type="checkbox" id="piScrollBox" checked>
+                    {{ __('Scroll Box (Max 75vh)') }}
+                </label>
+            </div>
         </div>
 
         {{-- TABLE (MONITORING FORMAT) --}}
-        <div class="pi-table-wrapper">
+        <div class="pi-table-wrapper" id="projectsTableWrapper">
             <table class="table excel-table align-middle" id="projectsIndexTable">
                 <thead>
                     <tr>
@@ -768,6 +219,11 @@
                         <th class="col-group text-center">
                             <button type="button" class="sort-button justify-content-center" data-sort="text">
                                 {{ __('Group') }} <i class="bi bi-arrow-down-up sort-icon"></i>
+                            </button>
+                        </th>
+                        <th class="col-status text-center">
+                            <button type="button" class="sort-button justify-content-center" data-sort="text">
+                                {{ __('Status') }} <i class="bi bi-arrow-down-up sort-icon"></i>
                             </button>
                         </th>
                         <th class="col-year text-center">
@@ -852,6 +308,17 @@
                                     <span class="group-pill">{{ $project->group_name }}</span>
                                 @else
                                     <span class="text-secondary">-</span>
+                                @endif
+                            </td>
+
+                            @php
+                                $isProjectActive = strtolower(trim((string) ($period->status ?? 'active'))) === 'active';
+                            @endphp
+                            <td class="col-status text-center" data-sort-value="{{ $isProjectActive ? 'Active' : 'Inactive' }}">
+                                @if($isProjectActive)
+                                    <span class="status-pill status-pill-active">{{ __('Active') }}</span>
+                                @else
+                                    <span class="status-pill status-pill-inactive">{{ __('Inactive') }}</span>
                                 @endif
                             </td>
 
@@ -950,18 +417,25 @@
                                                 </li>
                                             @endif
 
-                                            @if($permissions['delete'] ?? false)
+                                            @if($permissions['edit'] ?? false)
                                                 <li><hr class="dropdown-divider my-1"></li>
                                                 <li>
                                                     <button type="button"
-                                                            class="dropdown-item text-danger js-delete-project-btn"
-                                                            data-bs-toggle="modal"
-                                                            data-bs-target="#deleteIndexProjectModal"
-                                                            data-delete-url="{{ route('projects.destroy', $project) }}"
-                                                            data-project-code="{{ $project->project_code }}"
-                                                            data-customer-name="{{ $project->customer_name }}">
-                                                        <i class="bi bi-trash"></i>
-                                                        <span>{{ __('Delete') }}</span>
+                                                            class="dropdown-item {{ $isProjectActive ? 'text-warning' : 'text-success' }} js-confirm-action"
+                                                            data-confirm-url="{{ route('projects.periods.toggle-status', [$project, $period]) }}"
+                                                            data-confirm-method="PATCH"
+                                                            data-confirm-payload-name="status"
+                                                            data-confirm-payload-value="{{ $isProjectActive ? 'inactive' : 'active' }}"
+                                                            data-confirm-title="{{ __('Change Project Status') }}"
+                                                            data-confirm-icon="{{ $isProjectActive ? 'bi-pause-circle text-warning' : 'bi-play-circle text-success' }}"
+                                                            data-confirm-message="{{ $isProjectActive ? __('Are you sure you want to set this project to Inactive?') : __('Are you sure you want to set this project to Active?') }}"
+                                                            data-confirm-subject="{{ $project->project_code . ' (P' . $period->period_number . ')' }}"
+                                                            data-confirm-subtext="{{ $project->customer_name }}"
+                                                            data-confirm-btn-text="{{ $isProjectActive ? __('Set Inactive') : __('Set Active') }}"
+                                                            data-confirm-btn-class="{{ $isProjectActive ? 'btn-warning' : 'btn-success' }}"
+                                                            data-confirm-btn-icon="{{ $isProjectActive ? 'bi-pause-circle' : 'bi-play-circle' }}">
+                                                        <i class="bi {{ $isProjectActive ? 'bi-pause-circle' : 'bi-play-circle' }}"></i>
+                                                        <span>{{ $isProjectActive ? __('Set Inactive') : __('Set Active') }}</span>
                                                     </button>
                                                 </li>
                                             @endif
@@ -972,7 +446,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="17" class="text-center py-5 text-secondary">
+                            <td colspan="18" class="text-center py-5 text-secondary">
                                 <i class="bi bi-inbox fs-3 d-block mb-2"></i>
                                 <div class="fw-semibold text-dark mb-2">{{ __('No projects found.') }}</div>
                                 @if($permissions['create'] ?? false)
@@ -1020,38 +494,6 @@
     </div>
 </div>
 
-@if($permissions['delete'] ?? false)
-    <div class="modal fade" id="deleteIndexProjectModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
-                <div class="modal-header border-bottom py-3 px-4" style="background: #F8FAFC;">
-                    <h6 class="modal-title fw-bold mb-0 text-danger" style="font-size: 14px;">
-                        <i class="bi bi-trash3-fill me-1"></i> {{ __('Delete Project') }}
-                    </h6>
-                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body px-4 py-3" style="font-size: 12px;">
-                    <p class="mb-2 text-secondary">{{ __('Are you sure you want to delete this project?') }}</p>
-                    <div class="p-2 rounded-2 border" style="background: #F8FAFC;">
-                        <div class="fw-bold text-dark" id="deleteModalProjectCode">-</div>
-                        <div class="text-secondary" id="deleteModalCustomerName">-</div>
-                    </div>
-                </div>
-                <div class="modal-footer border-top py-2 px-4">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
-                    <form id="deleteIndexProjectForm" action="" method="POST" class="d-inline">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger">
-                            <i class="bi bi-trash"></i> {{ __('Delete') }}
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-@endif
-
 @endsection
 
 @push('scripts')
@@ -1062,6 +504,104 @@ document.addEventListener('DOMContentLoaded', function () {
     const perPageSelect = document.getElementById('projectPerPageSelect');
     const searchPerPage = document.getElementById('projectSearchPerPage');
     const table = document.getElementById('projectsIndexTable');
+    const tableWrapper = document.getElementById('projectsTableWrapper');
+
+    const freezeMinus = document.getElementById('piFreezeMinus');
+    const freezePlus = document.getElementById('piFreezePlus');
+    const freezeCount = document.getElementById('piFreezeCount');
+    const freezeActions = document.getElementById('piFreezeActions');
+    const stickyHeader = document.getElementById('piStickyHeader');
+    const scrollBox = document.getElementById('piScrollBox');
+
+    let frozenColumns = 3;
+
+    function applyFreezeColumns() {
+        if (!table) return;
+
+        const rows = table.querySelectorAll('tr');
+        const headerCells = Array.from(table.querySelectorAll('thead th'));
+
+        table.querySelectorAll('.sticky-col, .sticky-col-last').forEach(function (cell) {
+            cell.classList.remove('sticky-col', 'sticky-col-last');
+            cell.style.left = '';
+        });
+
+        const visibleIndices = [];
+        headerCells.forEach(function (th, idx) {
+            if (!th.classList.contains('col-hidden') && idx < headerCells.length - 1) {
+                visibleIndices.push(idx);
+            }
+        });
+
+        const targetIndices = visibleIndices.slice(0, frozenColumns);
+        let left = 0;
+
+        targetIndices.forEach(function (colIdx, pos) {
+            const header = headerCells[colIdx];
+            if (!header) return;
+
+            const width = header.getBoundingClientRect().width;
+            const isLastFrozen = pos === targetIndices.length - 1;
+
+            rows.forEach(function (row) {
+                if (row.children.length <= 1) return;
+                const cell = row.children[colIdx];
+                if (!cell || cell.classList.contains('col-hidden')) return;
+
+                cell.classList.add('sticky-col');
+                cell.style.left = left + 'px';
+
+                if (isLastFrozen) {
+                    cell.classList.add('sticky-col-last');
+                }
+            });
+
+            left += width;
+        });
+
+        if (freezeCount) {
+            freezeCount.textContent = frozenColumns + ' cols';
+        }
+    }
+
+    function applyFreezeAction() {
+        if (!table || !freezeActions) return;
+        const actionCells = table.querySelectorAll('thead th:last-child, tbody td:last-child');
+        actionCells.forEach(function (cell) {
+            if (cell.parentElement && cell.parentElement.children.length <= 1) return;
+            cell.classList.toggle('sticky-action', freezeActions.checked);
+        });
+    }
+
+    function applyStickyHeader() {
+        if (!table || !stickyHeader) return;
+        const headers = table.querySelectorAll('thead th');
+        headers.forEach(function (th) {
+            th.style.position = stickyHeader.checked ? 'sticky' : 'static';
+            th.style.top = stickyHeader.checked ? '0' : '';
+        });
+        applyFreezeColumns();
+        applyFreezeAction();
+    }
+
+    freezeMinus?.addEventListener('click', function () {
+        frozenColumns = Math.max(0, frozenColumns - 1);
+        applyFreezeColumns();
+    });
+
+    freezePlus?.addEventListener('click', function () {
+        frozenColumns = Math.min(6, frozenColumns + 1);
+        applyFreezeColumns();
+    });
+
+    freezeActions?.addEventListener('change', applyFreezeAction);
+    stickyHeader?.addEventListener('change', applyStickyHeader);
+
+    scrollBox?.addEventListener('change', function () {
+        if (!tableWrapper) return;
+        tableWrapper.style.maxHeight = this.checked ? '72vh' : 'none';
+        tableWrapper.style.overflow = this.checked ? 'auto' : 'visible';
+    });
 
     let searchTimeout;
     if (searchInput && searchForm) {
@@ -1102,6 +642,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 cell.classList.toggle('col-hidden', isHidden);
             });
         });
+        applyFreezeColumns();
     }
 
     let savedHiddenCols = [];
@@ -1183,6 +724,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 });
 
                 rows.forEach(row => tbody.appendChild(row));
+                applyFreezeColumns();
+                applyFreezeAction();
 
                 sortButtons.forEach((item) => {
                     const icon = item.querySelector('.sort-icon');
@@ -1202,17 +745,11 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Delete project modal
-    const deleteForm = document.getElementById('deleteIndexProjectForm');
-    const deleteCode = document.getElementById('deleteModalProjectCode');
-    const deleteCustomer = document.getElementById('deleteModalCustomerName');
+    // Initialize freeze columns, action column & sticky header
+    applyStickyHeader();
 
-    document.querySelectorAll('.js-delete-project-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            if (deleteForm) deleteForm.action = this.dataset.deleteUrl || '';
-            if (deleteCode) deleteCode.textContent = this.dataset.projectCode || '-';
-            if (deleteCustomer) deleteCustomer.textContent = this.dataset.customerName || '-';
-        });
+    window.addEventListener('resize', function () {
+        applyFreezeColumns();
     });
 });
 </script>

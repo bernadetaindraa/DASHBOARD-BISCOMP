@@ -29,6 +29,8 @@
 
     $groupCustomersList = collect($groupCustomers ?? []);
     $nonGroupCustomersList = collect($nonGroupCustomers ?? []);
+    $activeProjectsList = collect($activeProjects ?? []);
+    $inactiveProjectsList = collect($inactiveProjects ?? []);
     $verifiedDocsMap = collect($verifiedDocumentsByType ?? []);
     $pendingDocsMap = collect($pendingDocumentsByType ?? []);
 
@@ -83,6 +85,17 @@
     $nonGroupCustomerCount = (int) ($customerCategoryCounts['Non Group'] ?? $nonGroupCustomerCount ?? 0);
     $totalUniqueCustomers = $groupCustomerCount + $nonGroupCustomerCount;
 
+    // Total Project Aktif vs Tidak Aktif
+    $activeProjectCount = (int) ($projectStatusCounts['Active'] ?? $activeProjectCount ?? 0);
+    $inactiveProjectCount = (int) ($projectStatusCounts['Inactive'] ?? $inactiveProjectCount ?? 0);
+    $totalProjectStatusCount = $activeProjectCount + $inactiveProjectCount;
+    $activeProjectPct = $totalProjectStatusCount > 0
+        ? round(($activeProjectCount / $totalProjectStatusCount) * 100, 1)
+        : 0;
+    $inactiveProjectPct = $totalProjectStatusCount > 0
+        ? round(($inactiveProjectCount / $totalProjectStatusCount) * 100, 1)
+        : 0;
+
     // Rata-rata persentase dokumen GI, PI, PA, RR yang sudah tercentang (bukan keseluruhan 7 dokumen)
     $fourDocCodes = ['GI', 'PI', 'PA', 'RR'];
     $fourDocRows = $documentStatistics->filter(
@@ -99,249 +112,30 @@
     $incompletePercentage = round(max(0, 100 - $overallPercentage), 2);
 @endphp
 
-<style>
-/* =========================================
-   STATISTICS
-========================================= */
-
-.statistics-card {
-    background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 20px;
-    height: 100%;
-}
-
-.statistics-title {
-    color: #1e293b;
-    font-size: 14px;
-    font-weight: 700;
-    margin-bottom: 5px;
-}
-
-.statistics-subtitle {
-    color: #64748b;
-    font-size: 11px;
-    margin-bottom: 0;
-}
-
-/* FILTER */
-
-.statistics-filter {
-    background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 16px 20px;
-}
-
-.statistics-filter label {
-    color: #64748b;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-/* KPI */
-
-.statistics-kpi {
-    background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 17px;
-    height: 100%;
-}
-
-.kpi-label {
-    color: #64748b;
-    font-size: 11px;
-    font-weight: 600;
-    margin-bottom: 8px;
-}
-
-.kpi-value {
-    color: #1e293b;
-    font-size: 24px;
-    font-weight: 700;
-    line-height: 1.2;
-}
-
-.kpi-description {
-    color: #94a3b8;
-    font-size: 10px;
-    margin-top: 7px;
-}
-
-.kpi-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    font-size: 17px;
-}
-
-.kpi-blue {
-    background: #eff6ff;
-    color: #2563eb;
-}
-
-.kpi-green {
-    background: #dcfce7;
-    color: #16a34a;
-}
-
-.kpi-orange {
-    background: #fff7ed;
-    color: #ea580c;
-}
-
-.kpi-purple {
-    background: #f5f3ff;
-    color: #7c3aed;
-}
-
-/* CHART */
-
-.statistics-chart-wrapper {
-    position: relative;
-    width: 100%;
-    height: 320px;
-}
-
-.statistics-chart-wrapper.doughnut-wrapper {
-    height: 210px;
-}
-
-/* DOCUMENT TABLE */
-
-.document-statistics-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
-}
-
-.document-statistics-table th {
-    background: #f1f5f9;
-    color: #475569;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 10px;
-    border-bottom: 1px solid #e2e8f0;
-    white-space: nowrap;
-}
-
-.document-statistics-table td {
-    padding: 10px;
-    color: #475569;
-    border-bottom: 1px solid #edf0f4;
-    font-size: 12px;
-}
-
-.document-statistics-table tr:hover td {
-    background: #f8fafc;
-}
-
-.statistics-progress {
-    width: 100%;
-    height: 7px;
-    background: #e2e8f0;
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-.statistics-progress-bar {
-    height: 100%;
-    background: #2563eb;
-    border-radius: 10px;
-}
-
-.statistics-percentage {
-    font-weight: 700;
-    color: #1e293b;
-    white-space: nowrap;
-}
-
-.stat-clickable-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    border: 1px solid transparent;
-    background: transparent;
-    padding: 3px 9px;
-    border-radius: 6px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    text-decoration: none;
-}
-
-.stat-clickable-pill:hover {
-    background: #eff6ff;
-    border-color: #bfdbfe;
-    text-decoration: underline;
-    transform: translateY(-1px);
-}
-
-.stat-clickable-pill.pill-success:hover {
-    background: #dcfce7;
-    border-color: #bbf7d0;
-    text-decoration: underline;
-}
-
-.stat-clickable-pill.pill-warning:hover {
-    background: #fef3c7;
-    border-color: #fde68a;
-    text-decoration: underline;
-}
-
-.stat-customer-trigger {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 8px 12px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    text-align: left;
-    flex: 1;
-}
-
-.stat-customer-trigger:hover {
-    background: #eff6ff;
-    border-color: #93c5fd;
-}
-
-.stat-customer-trigger:hover .stat-customer-label,
-.stat-customer-trigger:hover .stat-customer-value {
-    text-decoration: underline;
-}
-
-@media (max-width: 768px) {
-    .statistics-card,
-    .statistics-filter {
-        padding: 14px;
-    }
-
-    .kpi-value {
-        font-size: 21px;
-    }
-}
-</style>
-
 <div class="row g-3">
 
     <div class="col-12">
         <div class="statistics-filter">
-            <form method="GET" action="{{ route('dashboard') }}">
+            <form method="GET" action="{{ route('dashboard') }}" id="statisticsFilterForm">
                 <input type="hidden" name="tab" value="statistics">
 
                 @if(request('search'))
                     <input type="hidden" name="search" value="{{ request('search') }}">
                 @endif
 
-                <div class="row g-3 align-items-end">
-                    <div class="col-md-3">
-                        <label class="form-label">{{ __('YEAR FILTER') }}</label>
-                        <select name="year" class="form-select form-select-sm">
+                <div class="al-toolbar justify-content-end">
+                    <div class="al-toolbar-left justify-content-end ms-auto">
+                        @if(request()->filled('year'))
+                            <a href="{{ route('dashboard', ['tab' => 'statistics']) }}" class="btn btn-sm lt-reset-btn">
+                                <i class="bi bi-arrow-counterclockwise"></i> {{ __('Reset') }}
+                            </a>
+                        @endif
+
+                        <select id="statisticsYearFilter"
+                                name="year"
+                                class="form-select form-select-sm pi-filter-select"
+                                aria-label="{{ __('Year') }}"
+                                onchange="this.form.submit()">
                             <option value="">{{ __('All Years') }}</option>
                             @foreach($years ?? [] as $year)
                                 <option value="{{ $year }}" {{ request('year') == $year ? 'selected' : '' }}>
@@ -349,16 +143,6 @@
                                 </option>
                             @endforeach
                         </select>
-                    </div>
-
-                    <div class="col-md-auto d-flex gap-2">
-                        <button type="submit" class="btn btn-primary btn-sm">
-                            <i class="bi bi-funnel"></i> {{ __('Apply') }}
-                        </button>
-
-                        <a href="{{ route('dashboard', ['tab' => 'statistics']) }}" class="btn btn-secondary btn-sm">
-                            {{ __('Reset') }}
-                        </a>
                     </div>
                 </div>
             </form>
@@ -558,13 +342,13 @@
         </div>
     </div>
 
-    <div class="col-lg-4">
-        <div class="statistics-card">
+    <div class="col-lg-4 d-flex flex-column gap-3">
+        <div class="statistics-card statistics-card-stack">
             <div class="mb-3">
                 <h5 class="statistics-title mb-0">{{ __('Customer Category') }}</h5>
             </div>
 
-            <div class="statistics-chart-wrapper doughnut-wrapper">
+            <div class="statistics-chart-wrapper doughnut-wrapper doughnut-wrapper-compact">
                 <canvas id="statusChart"></canvas>
             </div>
 
@@ -601,6 +385,57 @@
             <div class="d-flex justify-content-between align-items-center" style="font-size: 11.5px;">
                 <span class="text-muted">{{ __('Total Unique Customers') }}</span>
                 <span class="fw-bold text-dark">{{ number_format($totalUniqueCustomers) }} {{ __('Customers') }}</span>
+            </div>
+        </div>
+
+        <div class="statistics-card statistics-card-stack">
+            <div class="mb-3">
+                <h5 class="statistics-title mb-0">{{ __('Project Status') }}</h5>
+            </div>
+
+            <div class="statistics-chart-wrapper doughnut-wrapper doughnut-wrapper-compact">
+                <canvas id="projectStatusChart"></canvas>
+            </div>
+
+            <div class="d-flex justify-content-between gap-2 mt-3">
+                <button type="button"
+                        class="stat-customer-trigger js-open-project-status-modal"
+                        data-bs-toggle="modal"
+                        data-bs-target="#projectStatusListModal"
+                        data-status="active"
+                        style="font-size: 11px;">
+                    <div class="d-flex align-items-center">
+                        <span style="color: #10b981;"><i class="bi bi-circle-fill me-1"></i></span>
+                        <span class="text-muted stat-customer-label">{{ __('Active') }}</span>
+                    </div>
+                    <div class="d-flex align-items-baseline justify-content-between gap-1 mt-1">
+                        <span class="fw-bold fs-6 text-dark stat-customer-value">{{ number_format($activeProjectCount) }}</span>
+                        <span class="text-success fw-semibold" style="font-size: 10.5px;">{{ number_format($activeProjectPct, 1) }}%</span>
+                    </div>
+                </button>
+
+                <button type="button"
+                        class="stat-customer-trigger js-open-project-status-modal"
+                        data-bs-toggle="modal"
+                        data-bs-target="#projectStatusListModal"
+                        data-status="inactive"
+                        style="font-size: 11px;">
+                    <div class="d-flex align-items-center">
+                        <span style="color: #ef4444;"><i class="bi bi-circle-fill me-1"></i></span>
+                        <span class="text-muted stat-customer-label">{{ __('Inactive') }}</span>
+                    </div>
+                    <div class="d-flex align-items-baseline justify-content-between gap-1 mt-1">
+                        <span class="fw-bold fs-6 text-dark stat-customer-value">{{ number_format($inactiveProjectCount) }}</span>
+                        <span class="text-danger fw-semibold" style="font-size: 10.5px;">{{ number_format($inactiveProjectPct, 1) }}%</span>
+                    </div>
+                </button>
+            </div>
+
+            <hr class="my-3">
+
+            <div class="d-flex justify-content-between align-items-center" style="font-size: 11.5px;">
+                <span class="text-muted">{{ __('Total Projects') }}</span>
+                <span class="fw-bold text-dark">{{ number_format($totalProjectStatusCount) }} {{ __('Projects') }}</span>
             </div>
         </div>
     </div>
@@ -754,6 +589,48 @@
     </div>
 </div>
 
+<div class="modal fade" id="projectStatusListModal" tabindex="-1" aria-labelledby="projectStatusListModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-bottom py-3 px-4" style="background: #F8FAFC;">
+                <div>
+                    <h6 class="modal-title fw-bold mb-0" id="projectStatusListModalLabel" style="color: var(--brand-navy, #1E2229); font-size: 14px;">
+                        {{ __('Project Status') }}
+                    </h6>
+                    <small class="text-muted" id="projectStatusListModalSubtitle" style="font-size: 11.5px;">-</small>
+                </div>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="input-group input-group-sm mb-3">
+                    <span class="input-group-text bg-white text-secondary">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" id="projectStatusModalSearch" class="form-control" placeholder="{{ __('Search project code, customer, or AMS...') }}">
+                </div>
+                <div class="table-responsive">
+                    <table class="document-statistics-table" id="projectStatusModalTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 45px;">{{ __('No') }}</th>
+                                <th>{{ __('Project Code') }}</th>
+                                <th>{{ __('Customer Name') }}</th>
+                                <th>{{ __('Group') }}</th>
+                                <th>{{ __('AMS') }}</th>
+                                <th class="text-center">{{ __('End Date') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="projectStatusModalTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer border-top py-2 px-4">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ __('Close') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -766,6 +643,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const nonGroupCustomerCount = Number(@json($nonGroupCustomerCount));
     const groupCustomersData = @json($groupCustomersList);
     const nonGroupCustomersData = @json($nonGroupCustomersList);
+    const activeProjectCount = Number(@json($activeProjectCount));
+    const inactiveProjectCount = Number(@json($inactiveProjectCount));
+    const activeProjectsData = @json($activeProjectsList);
+    const inactiveProjectsData = @json($inactiveProjectsList);
     const verifiedDocsMap = @json($verifiedDocsMap);
     const pendingDocsMap = @json($pendingDocsMap);
 
@@ -1522,6 +1403,107 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 }
             }
+        });
+    }
+
+    // ======================================
+    // 3. PROJECT STATUS (ACTIVE VS INACTIVE)
+    // ======================================
+    const projectStatusCanvas = document.getElementById('projectStatusChart');
+
+    if (projectStatusCanvas) {
+        new Chart(projectStatusCanvas, {
+            type: 'doughnut',
+            data: {
+                labels: [@json(__('Active')), @json(__('Inactive'))],
+                datasets: [{
+                    data: [activeProjectCount, inactiveProjectCount],
+                    backgroundColor: ['#10b981', '#ef4444'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff',
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '68%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const total = activeProjectCount + inactiveProjectCount;
+                                const pct = total > 0
+                                    ? ((context.raw / total) * 100).toFixed(2)
+                                    : 0;
+                                return context.label + ': ' +
+                                    context.raw.toLocaleString('id-ID') +
+                                    ' ' + @json(strtolower(__('Projects'))) + ' (' + pct + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    const projectStatusModalTitle = document.getElementById('projectStatusListModalLabel');
+    const projectStatusModalSubtitle = document.getElementById('projectStatusListModalSubtitle');
+    const projectStatusModalBody = document.getElementById('projectStatusModalTableBody');
+    const projectStatusModalSearch = document.getElementById('projectStatusModalSearch');
+
+    function renderProjectStatusRows(list, keyword) {
+        if (!projectStatusModalBody) return;
+        const kw = (keyword || '').toLowerCase().trim();
+        const filtered = list.filter(function (item) {
+            if (!kw) return true;
+            return (item.project_code + ' ' + item.customer_name + ' ' + item.group_name + ' ' + item.ams_name)
+                .toLowerCase().includes(kw);
+        });
+
+        if (filtered.length === 0) {
+            projectStatusModalBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">' + escapeHtml(@json(__('No project data found.'))) + '</td></tr>';
+            return;
+        }
+
+        projectStatusModalBody.innerHTML = filtered.map(function (item, idx) {
+            return '<tr>' +
+                '<td>' + (idx + 1) + '</td>' +
+                '<td>' +
+                    '<a href="' + escapeHtml(item.url) + '" class="fw-semibold text-primary hover-underline">' + escapeHtml(item.project_code) + '</a>' +
+                    ' <span class="badge text-bg-light border text-secondary ms-1" style="font-size: 10px;">P' + escapeHtml(item.period_number) + '</span>' +
+                '</td>' +
+                '<td class="text-dark">' + escapeHtml(item.customer_name) + '</td>' +
+                '<td><span class="badge text-bg-light border text-dark">' + escapeHtml(item.group_name || '-') + '</span></td>' +
+                '<td>' + escapeHtml(item.ams_name || '-') + '</td>' +
+                '<td class="text-center text-muted">' + escapeHtml(item.end_date || '-') + '</td>' +
+                '</tr>';
+        }).join('');
+    }
+
+    let activeProjectStatusList = [];
+    document.querySelectorAll('.js-open-project-status-modal').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const isActive = this.dataset.status === 'active';
+            activeProjectStatusList = isActive ? activeProjectsData : inactiveProjectsData;
+
+            if (projectStatusModalTitle) {
+                projectStatusModalTitle.textContent = isActive
+                    ? (@json(__('Project Status')) + ' — ' + @json(__('Active')))
+                    : (@json(__('Project Status')) + ' — ' + @json(__('Inactive')));
+            }
+            if (projectStatusModalSubtitle) {
+                projectStatusModalSubtitle.textContent = activeProjectStatusList.length + ' ' + @json(strtolower(__('Projects')));
+            }
+            if (projectStatusModalSearch) projectStatusModalSearch.value = '';
+            renderProjectStatusRows(activeProjectStatusList, '');
+        });
+    });
+
+    if (projectStatusModalSearch) {
+        projectStatusModalSearch.addEventListener('input', function () {
+            renderProjectStatusRows(activeProjectStatusList, this.value);
         });
     }
 });

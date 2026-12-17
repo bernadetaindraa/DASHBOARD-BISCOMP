@@ -1,5 +1,4 @@
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Mobile Sidebar Drawer Toggle
     const topNavbar = document.getElementById('topNavbar') || document.querySelector('.top-navbar');
     const navMenu = document.getElementById('topNavMenu');
     const sidebarToggle = document.getElementById('sidebarToggle');
@@ -35,7 +34,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // 2. Global Search (Ctrl+K)
     const config = window.BCOMP_CONFIG || {};
     const globalSearchInput = document.getElementById('globalSearchInput');
     const globalSearchResults = document.getElementById('globalSearchResults');
@@ -146,8 +144,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 3. Reusable Drag & Drop Upload Dropzones
-    const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
+    const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
     function formatUploadBytes(bytes) {
         if (!bytes || bytes <= 0) return '0 B';
@@ -298,7 +295,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // 4. Shared Global Confirmation Modal (.js-confirm-action)
     const confirmModalEl = document.getElementById('globalConfirmModal');
     if (confirmModalEl) {
         const confirmForm = document.getElementById('globalConfirmModalForm');
@@ -363,7 +359,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 5. Auto-Dismiss Alerts with Countdown Line (pause on hover)
     document.querySelectorAll('.js-auto-alert').forEach(function (alertEl) {
         const duration = Math.max(1200, parseInt(alertEl.dataset.duration || '2800', 10));
         alertEl.style.setProperty('--alert-duration', duration + 'ms');

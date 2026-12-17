@@ -11,7 +11,7 @@ class DocumentVerificationController extends Controller
     public function index(Request $request)
     {
         $status = (string) $request->input('status', 'pending');
-        if (!in_array($status, ['pending', 'verified', 'rejected', 'all'], true)) {
+        if (!in_array($status, ['pending', 'not_uploaded', 'verified', 'rejected', 'all'], true)) {
             $status = 'pending';
         }
 
@@ -23,17 +23,16 @@ class DocumentVerificationController extends Controller
         $search = trim((string) $request->input('search', ''));
         $focusDocumentId = $request->filled('document') ? (int) $request->input('document') : null;
 
-        // Jika datang dari notifikasi dokumen tertentu dan dokumen itu sudah tidak pending,
-        // otomatis sesuaikan tab status agar dokumen tetap terlihat.
         if ($focusDocumentId && !$request->has('status')) {
             $focusedDoc = ProjectPeriodDocument::query()->find($focusDocumentId);
-            if ($focusedDoc && in_array($focusedDoc->status, ['pending', 'verified', 'rejected'], true)) {
+            if ($focusedDoc && in_array($focusedDoc->status, ['pending', 'not_uploaded', 'verified', 'rejected'], true)) {
                 $status = $focusedDoc->status;
             }
         }
 
         $counts = [
             'pending' => ProjectPeriodDocument::where('status', 'pending')->count(),
+            'not_uploaded' => ProjectPeriodDocument::where('status', 'not_uploaded')->count(),
             'verified' => ProjectPeriodDocument::where('status', 'verified')->count(),
             'rejected' => ProjectPeriodDocument::where('status', 'rejected')->count(),
         ];
@@ -49,7 +48,7 @@ class DocumentVerificationController extends Controller
             ->whereHas('period.project');
 
         if ($status === 'all') {
-            $query->whereIn('status', ['pending', 'verified', 'rejected']);
+            $query->whereIn('status', ['pending', 'not_uploaded', 'verified', 'rejected']);
         } else {
             $query->where('status', $status);
         }

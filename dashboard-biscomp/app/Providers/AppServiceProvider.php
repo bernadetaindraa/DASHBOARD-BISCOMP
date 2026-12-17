@@ -11,7 +11,6 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
     }
 
     public function boot(): void
@@ -27,7 +26,6 @@ class AppServiceProvider extends ServiceProvider
                 $today = Carbon::today();
                 $deadlineLimit = Carbon::today()->addDays(30)->toDateString();
 
-                // 1. NOTIFIKASI UNTUK UI & ADMIN: Dokumen baru diunggah oleh UB (AMS), US, UO yang menunggu verifikasi
                 if (in_array($role, ['UI', 'ADMIN'], true)) {
                     $pendingVerificationCount = (int) DB::table('project_period_documents')
                         ->where('status', 'pending')
@@ -78,7 +76,6 @@ class AppServiceProvider extends ServiceProvider
                     }
                 }
 
-                // 2. NOTIFIKASI UNTUK UB (AMS): Dokumen AMS yang ditolak UI atau belum diunggah mendekati deadline
                 if (in_array($role, ['AMS', 'UB'], true)) {
                     $rejectedQuery = DB::table('project_period_documents as ppd')
                         ->join('document_types as dt', 'dt.id', '=', 'ppd.document_type_id')
@@ -181,7 +178,6 @@ class AppServiceProvider extends ServiceProvider
                     $totalBadgeCount += $notifications->count();
                 }
 
-                // 3. NOTIFIKASI UNTUK US & UO: Dokumen unitnya yang ditolak UI atau belum diunggah
                 if (in_array($role, ['US', 'UO'], true)) {
                     $unitRows = DB::table('project_period_documents as ppd')
                         ->join('document_types as dt', 'dt.id', '=', 'ppd.document_type_id')
@@ -239,7 +235,6 @@ class AppServiceProvider extends ServiceProvider
                     $totalBadgeCount += $notifications->count();
                 }
 
-                // 4. NOTIFIKASI UNTUK AUDITOR & RISK
                 if (in_array($role, ['Auditor', 'Risk'], true)) {
                     $riskRows = DB::table('project_period_documents as ppd')
                         ->join('document_types as dt', 'dt.id', '=', 'ppd.document_type_id')

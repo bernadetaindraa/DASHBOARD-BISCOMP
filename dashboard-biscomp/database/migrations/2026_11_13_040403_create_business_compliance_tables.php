@@ -9,7 +9,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // 1. MASTER UNIT
         Schema::create('units', function (Blueprint $table) {
             $table->id();
             $table->string('code', 20)->unique();
@@ -22,7 +21,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 2. MASTER ROLE
         Schema::create('roles', function (Blueprint $table) {
             $table->id();
             $table->string('code', 30)->unique();
@@ -31,7 +29,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 3. TAMBAHAN KOLOM USERS
         Schema::table('users', function (Blueprint $table) {
             $table->foreignId('unit_id')
                 ->nullable()
@@ -46,7 +43,6 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
         });
 
-        // 4. MASTER PROJECT
         Schema::create('projects', function (Blueprint $table) {
             $table->id();
             $table->string('project_code')->unique();
@@ -55,7 +51,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 5. PERIODE PROJECT
         Schema::create('project_periods', function (Blueprint $table) {
             $table->id();
 
@@ -83,7 +78,6 @@ return new class extends Migration
             );
         });
 
-        // 6. JENIS DOKUMEN
         Schema::create('document_types', function (Blueprint $table) {
             $table->id();
             $table->string('code', 30)->unique();
@@ -94,7 +88,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 7. CHECKLIST DOKUMEN PER PERIODE
         Schema::create('project_period_documents', function (Blueprint $table) {
             $table->id();
 
@@ -116,7 +109,6 @@ return new class extends Migration
             );
         });
 
-        // 8. RIWAYAT UPLOAD DOKUMEN
         Schema::create('document_evidences', function (Blueprint $table) {
             $table->id();
 
@@ -139,7 +131,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 9. EVIDENCE TERAKHIR YANG SEDANG DINILAI
         Schema::table('project_period_documents', function (Blueprint $table) {
             $table->foreignId('current_evidence_id')
                 ->nullable()
@@ -147,7 +138,6 @@ return new class extends Migration
                 ->nullOnDelete();
         });
 
-        // 10. RIWAYAT VERIFIKASI UI
         Schema::create('document_verifications', function (Blueprint $table) {
             $table->id();
 
@@ -167,7 +157,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 11. SNAPSHOT MINGGUAN
         Schema::create('weekly_snapshots', function (Blueprint $table) {
             $table->id();
             $table->date('snapshot_date')->unique();
@@ -176,7 +165,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 12. DETAIL KPI SNAPSHOT
         Schema::create('weekly_snapshot_details', function (Blueprint $table) {
             $table->id();
 
@@ -184,7 +172,6 @@ return new class extends Migration
                 ->constrained()
                 ->cascadeOnDelete();
 
-            // overall, by_category, by_unit, by_project
             $table->string('metric_type', 30);
 
             $table->foreignId('project_id')
@@ -214,7 +201,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 13. LOG AKTIVITAS
         Schema::create('activity_logs', function (Blueprint $table) {
             $table->id();
 

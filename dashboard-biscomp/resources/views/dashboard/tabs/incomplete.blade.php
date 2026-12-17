@@ -1,60 +1,5 @@
-<!-- <div class="content-card p-3 mb-4">
-    <div class="d-flex align-items-center mb-3">
-        <h6 class="fw-bold mb-0" style="color: var(--brand-navy); font-size: 14pt;">
-            <i class="bi bi-funnel me-2"></i>Project Filters
-        </h6>
-    </div>
-
-    <form method="GET" action="{{ route('dashboard') }}">
-        <div class="row g-3 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label fw-semibold text-secondary" style="font-size: 11pt;">Year</label>
-                <select name="year" class="form-select form-select-sm py-2">
-                    <option value="">All Years</option>
-                    @foreach($years as $year)
-                        <option value="{{ $year }}" {{ request('year') == $year ? 'selected' : '' }}>
-                            {{ $year }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label fw-semibold text-secondary" style="font-size: 11pt;">Search Project</label>
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-light">
-                        <i class="bi bi-search text-secondary"></i>
-                    </span>
-                    <input
-                        type="text"
-                        name="search"
-                        class="form-control py-2"
-                        value="{{ request('search') }}"
-                        placeholder="Project Code / Customer / Group">
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary btn-sm flex-fill">
-                        <i class="bi bi-funnel"></i> Filter
-                    </button>
-                    <a href="{{ route('dashboard') }}" class="btn btn-secondary btn-sm flex-fill">
-                        <i class="bi bi-arrow-counterclockwise"></i> Reset
-                    </a>
-                </div>
-            </div>
-        </div>
-    </form>
-</div> -->
-
-
-{{-- ==========================================
-     SUMMARY STATISTICS CARDS
-========================================== --}}
 <div class="row g-3 mb-4">
 
-    {{-- CARD 1: BUSINESS COMPLIANCE --}}
     <div class="col-xl-3 col-md-6">
         <div class="stat-card stat-card-primary h-100 p-3">
             <div class="d-flex justify-content-between align-items-start">
@@ -76,7 +21,6 @@
         </div>
     </div>
 
-    {{-- CARD 2: TOTAL PROJECT --}}
     <div class="col-xl-3 col-md-6">
         <div class="stat-card stat-card-accent-blue h-100 p-3">
             <div class="d-flex justify-content-between align-items-start">
@@ -85,7 +29,7 @@
                         {{ __('Total Projects') }}
                     </div>
                     <div class="stat-value fw-bold my-1" style="font-size: 18pt;">
-                        {{ number_format($totalProjects) }}
+                        {{ number_format($totalPeriods) }}
                     </div>
                 </div>
                 <div class="stat-icon fs-4">
@@ -93,12 +37,11 @@
                 </div>
             </div>
             <div class="stat-description mt-1" style="font-size: 10pt;">
-                <span class="stat-meta-pill">{{ number_format($totalPeriods) }} {{ __('project periods') }}</span>
+                <span class="stat-meta-pill">{{ number_format($totalProjects) }} {{ __('unique projects') }}</span>
             </div>
         </div>
     </div>
 
-    {{-- CARD 3: VERIFIED DOCUMENTS --}}
     <div class="col-xl-3 col-md-6">
         <div class="stat-card stat-card-teal h-100 p-3">
             <div class="d-flex justify-content-between align-items-start">
@@ -120,7 +63,6 @@
         </div>
     </div>
 
-    {{-- CARD 4: UNVERIFIED DOCUMENTS --}}
     <div class="col-xl-3 col-md-6">
         <div class="stat-card stat-card-accent-danger h-100 p-3">
             <div class="d-flex justify-content-between align-items-start">
@@ -165,8 +107,6 @@
         </div>
     </div>
 
-
-    {{-- KANAN: JUMLAH PROJECT BELUM LENGKAP PER AMS --}}
     <div class="col-xl-5">
         <div class="content-card p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -226,7 +166,6 @@
         </div>
     </div>
 
-    {{-- BAWAH: 10 PROJECT DENGAN PERSENTASE KEPATUHAN TERENDAH --}}
     <div class="col-xl-12">
         <div class="content-card p-3">
             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -308,7 +247,6 @@
 
 </div>
 
-{{-- MODAL: DAFTAR PROJECT PER AMS --}}
 <div class="modal fade" id="amsProjectsModal" tabindex="-1" aria-labelledby="amsProjectsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">

@@ -22,6 +22,10 @@ Route::get('/locale/{locale}', function (string $locale) {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login'])->name('login.process');
+    Route::get('/login/otp', [LoginController::class, 'showOtpForm'])->name('login.otp');
+    Route::post('/login/otp', [LoginController::class, 'verifyOtp'])->name('login.otp.verify');
+    Route::post('/login/otp/resend', [LoginController::class, 'resendOtp'])->name('login.otp.resend');
+    Route::post('/login/otp/cancel', [LoginController::class, 'cancelOtp'])->name('login.otp.cancel');
     Route::get('/auth/microsoft', [LoginController::class, 'redirectToMicrosoft'])->name('microsoft.login');
     Route::get('/auth/microsoft/callback', [LoginController::class, 'handleMicrosoftCallback'])->name('microsoft.callback');
 });
@@ -29,10 +33,8 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
-    // Khusus ADMIN & UI: manajemen proyek, periode, lead time, activity log, verifikasi dokumen, dan laporan tahunan
     Route::middleware('role:ADMIN,UI')->group(function () {
         Route::get('/reports/annual-export', [AnnualReportController::class, 'export'])->name('reports.annual.export');
-        Route::get('/verifications', [DocumentVerificationController::class, 'index'])->name('verifications.index');
         Route::get('/activity-logs', [ProjectController::class, 'allActivityLogs'])->name('activity-logs.index');
         Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
         Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
@@ -41,16 +43,26 @@ Route::middleware('auth')->group(function () {
         Route::patch('/projects/{project}/periods/{period}/toggle-status', [ProjectController::class, 'togglePeriodStatus'])->name('projects.periods.toggle-status');
         Route::post('/projects/{project}/periods', [ProjectController::class, 'storePeriod'])->name('projects.periods.store');
         Route::get('/projects/{project}/activity-log', [ProjectController::class, 'activityLog'])->name('projects.activity-log');
-        Route::post('/projects/{project}/documents/{document}/verify', [ProjectController::class, 'verifyDocument'])->name('projects.documents.verify');
         Route::put('/projects/leadtime/{period}', [ProjectController::class, 'updateLeadtime'])->name('projects.leadtime.update');
     });
 
-    // UB (AMS), US, UO hanya bisa upload dokumen sesuai unitnya (serta ADMIN & UI)
+    Route::middleware('role:ADMIN,UI,Auditor')->group(function () {
+        Route::get('/verifications', [DocumentVerificationController::class, 'index'])->name('verifications.index');
+        Route::post('/projects/{project}/documents/{document}/verify', [ProjectController::class, 'verifyDocument'])->name('projects.documents.verify');
+    });
+
+    Route::middleware('role:Auditor')->group(function () {
+        Route::patch('/projects/{project}/documents/{document}/checklist', [ProjectController::class, 'toggleDocumentChecklist'])->name('projects.documents.checklist');
+    });
+
+    Route::middleware('role:ADMIN,Auditor')->group(function () {
+        Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+    });
+
     Route::middleware('role:ADMIN,UI,AMS,UB,US,UO')->group(function () {
         Route::post('/projects/{project}/documents/{document}/upload', [ProjectController::class, 'uploadDocument'])->name('projects.documents.upload');
     });
 
-    // Akses lihat dashboard, proyek, lead time, dan preview/download dokumen
     Route::middleware('role:ADMIN,UI,AMS,UB,Auditor,Risk,US,UO')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'dashboard'])->name('dashboard');
         Route::get('/dashboard/document-compliance/export-excel', [DashboardController::class, 'exportDocumentComplianceExcel'])->name('dashboard.document-compliance.excel');

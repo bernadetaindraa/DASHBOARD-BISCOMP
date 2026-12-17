@@ -12,7 +12,7 @@ class UserSeeder extends Seeder
     {
         $users = [
             [
-                'email'     => 'auditor@garudapratama.com',
+                'email'     => 'bernadetaindraa@gmail.com',
                 'name'      => 'Auditor',
                 'password'  => Hash::make('password'),
                 'unit_id'   => 1,
@@ -20,7 +20,7 @@ class UserSeeder extends Seeder
                 'is_active' => 1,
             ],
             [
-                'email'     => 'admin@garudapratama.com',
+                'email'     => 'indrabernadet@gmail.com',
                 'name'      => 'Admin',
                 'password'  => Hash::make('password'),
                 'unit_id'   => 1,
@@ -63,8 +63,8 @@ class UserSeeder extends Seeder
 
         foreach ($users as $userData) {
             User::updateOrCreate(
-                ['email' => $userData['email']], // Kondisi pencarian
-                $userData                        // Data untuk update / create
+                ['email' => $userData['email']],
+                $userData
             );
         }
     }

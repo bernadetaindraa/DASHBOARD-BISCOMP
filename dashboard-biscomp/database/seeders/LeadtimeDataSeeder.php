@@ -1518,9 +1518,6 @@ JSON, true, 512, JSON_THROW_ON_ERROR);
 
                 $matchedPeriods++;
 
-                // Hanya mengambil tanggal upload dokumen (RR, PA, GI, PI).
-                // Data master proyek (nama proyek, project code, start_date, end_date)
-                // tetap mengikuti database dari BusinessComplianceProjectSeeder.
                 $docsByTypeId = $period->documents->keyBy('document_type_id');
 
                 foreach (['RR', 'PA', 'GI', 'PI'] as $docCode) {

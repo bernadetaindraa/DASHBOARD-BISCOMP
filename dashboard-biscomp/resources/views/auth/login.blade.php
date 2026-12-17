@@ -6,13 +6,12 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ __('Login') }} | BCOMP - Garuda Daya Pratama Sejahtera</title>
 
-    <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Bootstrap Icons -->
+
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <!-- Unified Application Stylesheet -->
+
     <link rel="stylesheet" href="{{ asset('css/bcomp.css') }}?v={{ file_exists(public_path('css/bcomp.css')) ? filemtime(public_path('css/bcomp.css')) : '1' }}">
 </head>
 <body class="auth-login-page">

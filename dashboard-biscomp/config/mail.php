@@ -115,4 +115,6 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    'otp_override_recipient' => env('OTP_OVERRIDE_RECIPIENT'),
+
 ];

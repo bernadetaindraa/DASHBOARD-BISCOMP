@@ -1,12 +1,9 @@
 @php
-    /*
-    |--------------------------------------------------------------------------
-    | STATISTICS DATA & FALLBACKS
-    |--------------------------------------------------------------------------
-    */
 
-    $documentStatistics = collect($documentChart ?? [])->map(function ($item) {
-        $total = (int) data_get($item, 'total', 0);
+    $totalProjectCodes = (int) ($totalPeriods ?? 0);
+
+    $documentStatistics = collect($documentChart ?? [])->map(function ($item) use ($totalProjectCodes) {
+        $total = $totalProjectCodes > 0 ? $totalProjectCodes : (int) data_get($item, 'total', 0);
         $verified = (int) data_get($item, 'verified', 0);
         $pending = (int) data_get($item, 'pending', 0);
         $checked = (int) data_get($item, 'checked', $verified);
@@ -34,30 +31,39 @@
     $verifiedDocsMap = collect($verifiedDocumentsByType ?? []);
     $pendingDocsMap = collect($pendingDocumentsByType ?? []);
 
-    // Persentase GI, PI, PA, RR yang sudah kecentang (checked)
-    // Prioritas dari $checkedPercentages jika dikirim controller, lalu fallback ke $documentStatistics
     $defaultCheckedPct = [
         'GI' => 0,
         'PI' => 0,
         'PA' => 0,
         'RR' => 0,
     ];
+    $defaultCheckedCounts = [
+        'GI' => ['checked' => 0, 'total' => $totalProjectCodes],
+        'PI' => ['checked' => 0, 'total' => $totalProjectCodes],
+        'PA' => ['checked' => 0, 'total' => $totalProjectCodes],
+        'RR' => ['checked' => 0, 'total' => $totalProjectCodes],
+    ];
 
     foreach (['GI', 'PI', 'PA', 'RR'] as $docCode) {
+        $foundDoc = $documentStatistics->first(function ($row) use ($docCode) {
+            return strtoupper($row['code']) === $docCode;
+        });
+
+        if ($foundDoc) {
+            $defaultCheckedCounts[$docCode] = [
+                'checked' => (int) ($foundDoc['checked'] ?? $foundDoc['verified'] ?? 0),
+                'total' => (int) ($foundDoc['total'] ?? $totalProjectCodes),
+            ];
+        }
+
         if (isset($checkedPercentages[$docCode])) {
             $defaultCheckedPct[$docCode] = (float) $checkedPercentages[$docCode];
-        } else {
-            $foundDoc = $documentStatistics->first(function ($row) use ($docCode) {
-                return strtoupper($row['code']) === $docCode;
-            });
-            if ($foundDoc) {
-                $defaultCheckedPct[$docCode] = $foundDoc['checked_percentage'];
-            }
+        } elseif ($foundDoc) {
+            $defaultCheckedPct[$docCode] = $foundDoc['checked_percentage'];
         }
     }
 
-    // Data perbandingan mingguan REAL dari database (dokumen terupload minggu lalu vs minggu ini + Checked %)
-    $fallbackTotalProjects = (int) ($totalProjects ?? 0);
+    $fallbackTotalProjects = (int) ($totalPeriods ?? $totalProjects ?? 0);
     $weeklyComparisonData = collect($weeklyComparison ?? [])->map(function ($row) use ($fallbackTotalProjects) {
         $prevVal = (int) data_get($row, 'prev_val', 0);
         $currVal = (int) data_get($row, 'curr_val', 0);
@@ -80,12 +86,10 @@
     $prevWeekHeader = $weeklyComparisonData->first()['prev_label'] ?? __('Last Week');
     $currWeekHeader = $weeklyComparisonData->first()['curr_label'] ?? __('This Week');
 
-    // Total kategori Group dan Non Group per NAMA CUSTOMER (bukan per project code)
     $groupCustomerCount = (int) ($customerCategoryCounts['Group'] ?? $groupCustomerCount ?? 0);
     $nonGroupCustomerCount = (int) ($customerCategoryCounts['Non Group'] ?? $nonGroupCustomerCount ?? 0);
     $totalUniqueCustomers = $groupCustomerCount + $nonGroupCustomerCount;
 
-    // Total Project Aktif vs Tidak Aktif
     $activeProjectCount = (int) ($projectStatusCounts['Active'] ?? $activeProjectCount ?? 0);
     $inactiveProjectCount = (int) ($projectStatusCounts['Inactive'] ?? $inactiveProjectCount ?? 0);
     $totalProjectStatusCount = $activeProjectCount + $inactiveProjectCount;
@@ -96,17 +100,18 @@
         ? round(($inactiveProjectCount / $totalProjectStatusCount) * 100, 1)
         : 0;
 
-    // Rata-rata persentase dokumen GI, PI, PA, RR yang sudah tercentang (bukan keseluruhan 7 dokumen)
     $fourDocCodes = ['GI', 'PI', 'PA', 'RR'];
     $fourDocRows = $documentStatistics->filter(
         fn ($row) => in_array($row['code'], $fourDocCodes, true)
     );
-    $fourDocTotal = (int) $fourDocRows->sum('total');
+    $fourDocTotal = $totalProjectCodes > 0
+        ? ($totalProjectCodes * count($fourDocCodes))
+        : (int) $fourDocRows->sum('total');
     $fourDocVerified = (int) $fourDocRows->sum('verified');
     $fourDocIncomplete = max(0, $fourDocTotal - $fourDocVerified);
 
-    $overallPercentage = count($defaultCheckedPct) > 0
-        ? round(array_sum($defaultCheckedPct) / count($defaultCheckedPct), 2)
+    $overallPercentage = $fourDocTotal > 0
+        ? round(($fourDocVerified / $fourDocTotal) * 100, 2)
         : 0;
 
     $incompletePercentage = round(max(0, 100 - $overallPercentage), 2);
@@ -153,10 +158,13 @@
         <div class="row g-3">
             <div class="col-xl-3 col-md-6">
                 <div class="statistics-kpi">
-                    <div class="d-flex justify-content-between">
+                    <div class="d-flex justify-content-between align-items-start">
                         <div>
                             <div class="kpi-label">GI CHECKED</div>
                             <div class="kpi-value">{{ number_format($defaultCheckedPct['GI'], 2) }}%</div>
+                            <div class="text-muted mt-1" style="font-size: 11px;">
+                                {{ number_format($defaultCheckedCounts['GI']['checked']) }} / {{ number_format($defaultCheckedCounts['GI']['total']) }} {{ __('Checked') }}
+                            </div>
                         </div>
                         <div class="kpi-icon kpi-blue">
                             <i class="bi bi-check2-square"></i>
@@ -167,10 +175,13 @@
 
             <div class="col-xl-3 col-md-6">
                 <div class="statistics-kpi">
-                    <div class="d-flex justify-content-between">
+                    <div class="d-flex justify-content-between align-items-start">
                         <div>
                             <div class="kpi-label">PI CHECKED</div>
                             <div class="kpi-value">{{ number_format($defaultCheckedPct['PI'], 2) }}%</div>
+                            <div class="text-muted mt-1" style="font-size: 11px;">
+                                {{ number_format($defaultCheckedCounts['PI']['checked']) }} / {{ number_format($defaultCheckedCounts['PI']['total']) }} {{ __('Checked') }}
+                            </div>
                         </div>
                         <div class="kpi-icon kpi-purple">
                             <i class="bi bi-check2-square"></i>
@@ -181,10 +192,13 @@
 
             <div class="col-xl-3 col-md-6">
                 <div class="statistics-kpi">
-                    <div class="d-flex justify-content-between">
+                    <div class="d-flex justify-content-between align-items-start">
                         <div>
                             <div class="kpi-label">PA CHECKED</div>
                             <div class="kpi-value">{{ number_format($defaultCheckedPct['PA'], 2) }}%</div>
+                            <div class="text-muted mt-1" style="font-size: 11px;">
+                                {{ number_format($defaultCheckedCounts['PA']['checked']) }} / {{ number_format($defaultCheckedCounts['PA']['total']) }} {{ __('Checked') }}
+                            </div>
                         </div>
                         <div class="kpi-icon kpi-green">
                             <i class="bi bi-check2-square"></i>
@@ -195,10 +209,13 @@
 
             <div class="col-xl-3 col-md-6">
                 <div class="statistics-kpi">
-                    <div class="d-flex justify-content-between">
+                    <div class="d-flex justify-content-between align-items-start">
                         <div>
                             <div class="kpi-label">RR CHECKED</div>
                             <div class="kpi-value">{{ number_format($defaultCheckedPct['RR'], 2) }}%</div>
+                            <div class="text-muted mt-1" style="font-size: 11px;">
+                                {{ number_format($defaultCheckedCounts['RR']['checked']) }} / {{ number_format($defaultCheckedCounts['RR']['total']) }} {{ __('Checked') }}
+                            </div>
                         </div>
                         <div class="kpi-icon kpi-orange">
                             <i class="bi bi-check2-square"></i>
@@ -656,9 +673,6 @@ document.addEventListener('DOMContentLoaded', function () {
         return div.innerHTML;
     }
 
-    // ======================================
-    // 1. DOCUMENT COMPLIANCE (4 DATA: MINGGU LALU, MINGGU INI, TOTAL PROJECT, CHECKED %)
-    // ======================================
     const documentCanvas = document.getElementById('documentChart');
     let documentChartInstance = null;
 
@@ -708,7 +722,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 const meta = chart.getDatasetMeta(datasetIndex);
                 if (!meta || meta.hidden) return;
 
-                // 1. BAR LABELS (Last Week = soft pink/lavender, This Week = soft orchid) di dalam bagian atas batang
                 if (dataset.type === 'bar') {
                     const bgColor = datasetIndex === 0 ? '#f3d6ea' : '#df8ed0';
                     meta.data.forEach(function (element, index) {
@@ -732,7 +745,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     return;
                 }
 
-                // 2. TOTAL PROJECTS (garis lurus cyan di atas batang + kotak oranye di atas garis agar tidak tertimpa)
                 if (dataset.customKey === 'total_projects') {
                     meta.data.forEach(function (element, index) {
                         const rawVal = dataset.data[index];
@@ -754,7 +766,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     return;
                 }
 
-                // 3. CHECKED (%) — kotak navy teks putih dengan garis kecil penghubung (leader line) ke titik garis hijau
                 if (dataset.customKey === 'checked_pct') {
                     const totalPoints = meta.data.length;
                     meta.data.forEach(function (element, index) {
@@ -768,7 +779,6 @@ document.addEventListener('DOMContentLoaded', function () {
                         const boxW = Math.max(36, ctx.measureText(pctText).width + 12);
                         const boxH = 21;
 
-                        // Tentukan tepi kiri & kanan pasangan batang pada kolom ini
                         const b0 = bar0Meta && bar0Meta.data && bar0Meta.data[index] ? bar0Meta.data[index] : null;
                         const b1 = bar1Meta && bar1Meta.data && bar1Meta.data[index] ? bar1Meta.data[index] : null;
                         const barLeftEdge = b0 ? (b0.x - (b0.width || 24) / 2) : (dot.x - 28);
@@ -782,14 +792,12 @@ document.addEventListener('DOMContentLoaded', function () {
                             boxX = Math.max(chartArea.left + 2, barLeftEdge - boxW - 10);
                         }
 
-                        // Posisikan kotak navy di samping atas-tengah batang seperti contoh (sedikit di bawah titik garis hijau)
                         const boxCenterY = Math.min(
                             chartArea.bottom - boxH / 2 - 8,
                             Math.max(chartArea.top + boxH / 2 + 26, dot.y + 34)
                         );
                         const boxY = boxCenterY - boxH / 2;
 
-                        // Gambar garis kecil (leader line) tipis abu-abu dari kotak navy menuju titik garis hijau
                         ctx.save();
                         ctx.strokeStyle = '#94a3b8';
                         ctx.lineWidth = 1.2;
@@ -810,7 +818,6 @@ document.addEventListener('DOMContentLoaded', function () {
                         ctx.stroke();
                         ctx.restore();
 
-                        // Gambar kotak navy dengan angka persentase putih tebal
                         ctx.fillStyle = '#002060';
                         ctx.fillRect(boxX, boxY, boxW, boxH);
 
@@ -838,7 +845,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const maxPctVal = Math.max(...checkedPcts, 0);
         const totalProjectsVal = totalProjectsLine[0] || 0;
 
-        // Skala Y utama (kelipatan 10, min 0..100) + ruang atas khusus kotak Total Projects
         const visualTotalVal = Math.max(totalProjectsVal, maxBarVal + 8, maxPctVal + 4);
         const yTickMax = Math.max(100, Math.ceil(visualTotalVal / 10) * 10);
         const yAxisMax = yTickMax + 14;
@@ -1406,9 +1412,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // ======================================
-    // 3. PROJECT STATUS (ACTIVE VS INACTIVE)
-    // ======================================
     const projectStatusCanvas = document.getElementById('projectStatusChart');
 
     if (projectStatusCanvas) {

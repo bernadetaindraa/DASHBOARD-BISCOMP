@@ -11,10 +11,6 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    // ==================================================
-    // 1. ROLE PERMISSIONS
-    // ==================================================
-
     private function getPermissions()
     {
         $role = auth()->user()->role->code ?? null;
@@ -40,24 +36,15 @@ class DashboardController extends Controller
                 'ADMIN', 'UI'
             ]),
 
-            'delete_project' => false,
+            'delete_project' => in_array($role, [
+                'ADMIN', 'Auditor'
+            ]),
         ];
     }
 
-
-    // ==================================================
-    // 2. MAIN DASHBOARD
-    // ==================================================
-
     public function dashboard(Request $request)
     {
-        // Permissions
         $permissions = $this->getPermissions();
-
-
-        // ==================================================
-        // 3. KONFIGURASI DOKUMEN WAJIB
-        // ==================================================
 
         $documentCodes = [
             'PROPOSAL',
@@ -69,37 +56,17 @@ class DashboardController extends Controller
             'BOQ',
         ];
 
-
-        // ==================================================
-        // 4. QUERY DASAR PROJECT PERIOD & FILTER
-        // ==================================================
-
         $periodQuery = $this->buildFilteredPeriodQuery($request);
-
-
-        // ==================================================
-        // 6. ID PERIODE BERDASARKAN FILTER
-        // ==================================================
 
         $periodIds = (clone $periodQuery)
             ->select('project_periods.id');
 
-
-        // ==================================================
-        // 7. KPI STATISTICS
-        // ==================================================
-
-        // Total project unik
         $totalProjects = (clone $periodQuery)
             ->distinct()
             ->count('project_id');
 
-
-        // Total project periods
         $totalPeriods = (clone $periodQuery)->count();
 
-
-        // Total kategori Group dan Non Group per nama customer unik (bukan per kode project)
         $customerProjects = DB::table('projects as p')
             ->join('project_periods as pp', 'pp.project_id', '=', 'p.id')
             ->whereIn('pp.id', $periodIds)
@@ -176,7 +143,6 @@ class DashboardController extends Controller
             'Non Group' => $nonGroupCustomerCount,
         ];
 
-        // Status Project Aktif vs Tidak Aktif sesuai seluruh data project di Project List (per kode project / periode)
         $projectStatusRows = DB::table('projects as p')
             ->join('project_periods as pp', 'pp.project_id', '=', 'p.id')
             ->leftJoin('users as u', 'u.id', '=', 'pp.ams_user_id')
@@ -235,44 +201,27 @@ class DashboardController extends Controller
             'Inactive' => $inactiveProjectCount,
         ];
 
-
-        // Query dokumen hanya untuk 7 dokumen wajib
         $documentQuery = ProjectPeriodDocument::whereIn(
             'project_period_id',
             $periodIds
         )->whereHas('documentType', function ($query) use ($documentCodes) {
-
             $query->whereIn('code', $documentCodes);
-
         });
 
+        $totalDocuments = $totalPeriods * count($documentCodes);
 
-        // Total dokumen wajib
-        $totalDocuments = (clone $documentQuery)->count();
-
-
-        // Total dokumen verified
         $verifiedDocuments = (clone $documentQuery)
             ->where('status', 'verified')
             ->count();
 
+        $incompleteDocuments = max(0, $totalDocuments - $verifiedDocuments);
 
-        // Total dokumen belum verified
-        $incompleteDocuments = $totalDocuments - $verifiedDocuments;
-
-
-        // Overall compliance
         $compliancePercentage = $totalDocuments > 0
             ? round(
                 ($verifiedDocuments / $totalDocuments) * 100,
                 2
             )
             : 0;
-
-
-        // ==================================================
-        // 8. DOCUMENT COMPLIANCE CHART
-        // ==================================================
 
         $documentChart = DB::table('project_period_documents as ppd')
 
@@ -323,10 +272,12 @@ class DashboardController extends Controller
 
             ->orderBy('dt.sort_order')
 
-            ->get();
+            ->get()
+            ->map(function ($row) use ($totalPeriods) {
+                $row->total = $totalPeriods;
+                return $row;
+            });
 
-
-        // Daftar dokumen verified & pending per jenis dokumen (untuk modal drill-down)
         $statusDocRows = DB::table('project_period_documents as ppd')
             ->join('document_types as dt', 'dt.id', '=', 'ppd.document_type_id')
             ->join('project_periods as pp', 'pp.id', '=', 'ppd.project_period_id')
@@ -375,22 +326,12 @@ class DashboardController extends Controller
                 'url' => route('projects.show', $item->project_id),
             ])->values());
 
-        // Perbandingan mingguan REAL dari database: dokumen terupload minggu sebelumnya vs minggu ini
-        // serta persentase GI, PI, PA, RR yang sudah checked (verified).
-        $weeklyComparison = $this->buildWeeklyComparison($periodIds, $totalProjects);
-
-
-        // ==================================================
-        // 9. TAB INCOMPLETE DATA
-        // ==================================================
+        $weeklyComparison = $this->buildWeeklyComparison($periodIds, $totalPeriods);
 
         $incompleteQuery = clone $periodQuery;
 
         $incompleteQuery->where(function ($query) use ($documentCodes) {
-
-            // Ada dokumen wajib yang belum verified
             $query->whereHas('documents', function ($document) use ($documentCodes) {
-
                 $document->whereIn('status', [
                     'not_uploaded',
                     'pending',
@@ -398,14 +339,10 @@ class DashboardController extends Controller
                 ]);
 
                 $document->whereHas('documentType', function ($type) use ($documentCodes) {
-
                     $type->whereIn('code', $documentCodes);
-
                 });
-
             })
 
-            // Jumlah dokumen wajib kurang dari 7
             ->orWhereRaw(
                 "(
                     SELECT COUNT(*)
@@ -424,11 +361,8 @@ class DashboardController extends Controller
                     )
                 ) < 7"
             );
-
         });
 
-
-        // Rekap incomplete berdasarkan AMS
         $amsIncompleteSummary = (clone $incompleteQuery)
 
             ->select('ams_user_id')
@@ -441,8 +375,6 @@ class DashboardController extends Controller
 
             ->get();
 
-
-        // Daftar periode incomplete
         $incompletePeriods = (clone $incompleteQuery)
 
             ->latest()
@@ -455,8 +387,6 @@ class DashboardController extends Controller
 
             ->withQueryString();
 
-
-        // Top 10 periode dengan persentase kepatuhan terendah dari SELURUH data (bukan hanya halaman aktif pagination)
         $mandatoryDocCount = count($documentCodes);
 
         $allPeriodsWithCompliance = (clone $periodQuery)
@@ -495,7 +425,6 @@ class DashboardController extends Controller
             ->take(10)
             ->values();
 
-        // Daftar seluruh proyek/periode dikelompokkan per AMS (untuk modal klik nama AMS)
         $projectsByAms = $allPeriodsWithCompliance
             ->groupBy(function ($period) {
                 return $period->ams_user_id ? (string) $period->ams_user_id : 'unassigned';
@@ -517,11 +446,6 @@ class DashboardController extends Controller
                 })->values();
             });
 
-
-        // ==================================================
-        // 10. TAB MONITORING
-        // ==================================================
-
         $allowedPerPage = [10, 15, 25, 50, 100];
 
         $perPage = (int) $request->input('per_page', 15);
@@ -529,7 +453,6 @@ class DashboardController extends Controller
         if (!in_array($perPage, $allowedPerPage)) {
             $perPage = 15;
         }
-
 
         $periods = (clone $periodQuery)
 
@@ -543,11 +466,6 @@ class DashboardController extends Controller
 
             ->withQueryString();
 
-
-        // ==================================================
-        // 11. PILIHAN TAHUN
-        // ==================================================
-
         $years = ProjectPeriod::query()
 
             ->whereNotNull('year_entered')
@@ -558,17 +476,10 @@ class DashboardController extends Controller
 
             ->pluck('year_entered');
 
-
-        // ==================================================
-        // 12. RETURN VIEW
-        // ==================================================
-
         return view('dashboard.index', compact(
 
-            // Permissions
             'permissions',
 
-            // KPI
             'totalProjects',
             'totalPeriods',
             'totalDocuments',
@@ -586,30 +497,23 @@ class DashboardController extends Controller
             'activeProjects',
             'inactiveProjects',
 
-            // Grafik
             'documentChart',
             'verifiedDocumentsByType',
             'pendingDocumentsByType',
             'weeklyComparison',
 
-            // Tab Incomplete
             'amsIncompleteSummary',
             'incompletePeriods',
             'lowestCompliancePeriods',
             'projectsByAms',
 
-            // Tab Monitoring
             'periods',
 
-            // Filter
             'years'
 
         ));
     }
 
-    // ==================================================
-    // 13. GLOBAL SEARCH (NAVBAR)
-    // ==================================================
     public function globalSearch(Request $request)
     {
         $query = trim((string) $request->input('q', ''));
@@ -621,7 +525,6 @@ class DashboardController extends Controller
         $lowerQuery = mb_strtolower($query);
         $role = auth()->user()?->role?->code;
 
-        // 1. Quick Menu Pages
         $pages = [
             ['title' => 'Dashboard Overview', 'subtitle' => 'Main compliance dashboard & statistics', 'url' => route('dashboard'), 'icon' => 'bi-grid-1x2', 'badge' => 'Menu'],
             ['title' => 'Project List', 'subtitle' => 'View and manage monitored projects', 'url' => route('projects.index'), 'icon' => 'bi-folder2-open', 'badge' => 'Menu'],
@@ -638,7 +541,6 @@ class DashboardController extends Controller
             }
         }
 
-        // 2. Projects
         $projects = DB::table('projects')
             ->where(function ($q) use ($query) {
                 $q->where('project_code', 'like', "%{$query}%")
@@ -659,7 +561,6 @@ class DashboardController extends Controller
             ];
         }
 
-        // 3. Periods & AMS PIC
         $periodMatches = DB::table('project_periods as pp')
             ->join('projects as p', 'p.id', '=', 'pp.project_id')
             ->leftJoin('users as ams', 'ams.id', '=', 'pp.ams_user_id')
@@ -681,7 +582,6 @@ class DashboardController extends Controller
             ];
         }
 
-        // 4. Documents
         $docMatches = DB::table('project_period_documents as ppd')
             ->join('document_types as dt', 'dt.id', '=', 'ppd.document_type_id')
             ->join('project_periods as pp', 'pp.id', '=', 'ppd.project_period_id')
@@ -710,15 +610,12 @@ class DashboardController extends Controller
         ]);
     }
 
-    // ==================================================
-    // 14. EXPORT DOCUMENT COMPLIANCE TO EXCEL (.XLSX)
-    // ==================================================
     public function exportDocumentComplianceExcel(Request $request)
     {
         $periodQuery = $this->buildFilteredPeriodQuery($request);
         $periodIds = (clone $periodQuery)->select('project_periods.id');
-        $totalProjects = (clone $periodQuery)->distinct('project_id')->count('project_id');
-        $weeklyComparison = $this->buildWeeklyComparison($periodIds, $totalProjects);
+        $totalPeriods = (clone $periodQuery)->count();
+        $weeklyComparison = $this->buildWeeklyComparison($periodIds, $totalPeriods);
 
         $yearFilter = $request->filled('year') ? (string) $request->year : __('All Years');
         $filename = 'document-compliance-' . now()->format('Y-m-d') . '.xlsx';
@@ -770,7 +667,7 @@ class DashboardController extends Controller
         return $periodQuery;
     }
 
-    private function buildWeeklyComparison($periodIds, int $totalProjects)
+    private function buildWeeklyComparison($periodIds, int $totalPeriods)
     {
         $coreDocOrder = ['GI', 'PI', 'PA', 'RR'];
         $currWeekDate = Carbon::now();
@@ -794,9 +691,9 @@ class DashboardController extends Controller
             ->get()
             ->groupBy('doc_code');
 
-        return collect($coreDocOrder)->map(function (string $docCode) use ($coreDocRows, $prevWeekEnd, $prevWeekLabel, $currWeekLabel, $totalProjects) {
+        return collect($coreDocOrder)->map(function (string $docCode) use ($coreDocRows, $prevWeekEnd, $prevWeekLabel, $currWeekLabel, $totalPeriods) {
             $items = $coreDocRows->get($docCode, collect());
-            $totalCount = $items->count();
+            $totalCount = $totalPeriods;
             $verifiedCount = 0;
             $prevUploaded = 0;
             $currUploaded = 0;
@@ -806,9 +703,7 @@ class DashboardController extends Controller
                     $verifiedCount++;
                 }
 
-                $isUploaded = ($item->status !== 'not_uploaded')
-                    || !empty($item->completed_at)
-                    || !empty($item->uploaded_at);
+                $isUploaded = in_array($item->status, ['verified', 'pending'], true);
 
                 if (!$isUploaded) {
                     continue;
@@ -839,7 +734,7 @@ class DashboardController extends Controller
                 'curr_val' => $currUploaded,
                 'kenaikan' => $currUploaded - $prevUploaded,
                 'total' => $totalCount,
-                'total_projects' => $totalProjects,
+                'total_projects' => $totalPeriods,
                 'checked_count' => $verifiedCount,
                 'checked_pct' => $checkedPct,
             ];
@@ -930,7 +825,7 @@ class DashboardController extends Controller
             $rowNum++;
         }
 
-        $avgPctRatio = $rows->count() > 0 ? round(($sumPct / $rows->count()) / 100, 6) : 0;
+        $avgPctRatio = $sumTotal > 0 ? round($sumChecked / $sumTotal, 6) : 0;
         $sheetRowsXml .= '<row r="' . $rowNum . '" ht="22" customHeight="1">'
             . $inlineCell('A' . $rowNum, __('Total / Average'), 9)
             . $numCell('B' . $rowNum, $sumPrev, 10)

@@ -17,9 +17,8 @@ class AnnualComplianceReportExporter
         'BOQ' => ['name' => 'Material / BoQ', 'unit' => 'UO'],
     ];
 
-    /**
-     * Generate multi-sheet native Excel (.xlsx) annual compliance recap.
-     */
+    public const LEADTIME_DOCS = ['RR', 'GI', 'PA', 'PI'];
+
     public function generate(Collection $periods, array $meta = []): string
     {
         $yearLabel = (string) ($meta['year_label'] ?? __('All Years'));
@@ -228,8 +227,9 @@ class AnnualComplianceReportExporter
                 }
                 $uploadDateStr = $uploadDateCarbon ? $uploadDateCarbon->format('Y-m-d') : '-';
 
+                $isLeadTimeDoc = in_array($code, self::LEADTIME_DOCS, true);
                 $leadTimeDays = null;
-                if ($startDateCarbon && $uploadDateCarbon) {
+                if ($isLeadTimeDoc && $startDateCarbon && $uploadDateCarbon) {
                     $leadTimeDays = (int) $startDateCarbon->copy()->startOfDay()
                         ->diffInDays($uploadDateCarbon->copy()->startOfDay(), false);
                     $docStats[$code]['leadtime_sum'] += $leadTimeDays;
@@ -329,7 +329,6 @@ class AnnualComplianceReportExporter
             ];
         }
 
-        // Urutkan AMS berdasarkan jumlah periode terbanyak lalu abjad
         uasort($amsStats, static function ($a, $b) {
             $cmp = $b['periods'] <=> $a['periods'];
             return $cmp !== 0 ? $cmp : strcmp($a['name'], $b['name']);
@@ -361,6 +360,7 @@ class AnnualComplianceReportExporter
                 'overall_compliance' => $totalDocsAll > 0 ? round($totalVerifiedAll / $totalDocsAll, 6) : 0.0,
             ],
             'doc_stats' => array_values($docStats),
+            'doc_stats_by_code' => $docStats,
             'monthly_stats' => $monthlyStats,
             'ams_stats' => array_values($amsStats),
             'project_rows' => $projectRows,
@@ -380,7 +380,6 @@ class AnnualComplianceReportExporter
         $rowsXml = '';
         $merges = [];
 
-        // Banner Title
         $rowsXml .= '<row r="1" ht="28" customHeight="1">' . $this->strCell('A1', __('ANNUAL BUSINESS COMPLIANCE RECAP REPORT'), 1) . '</row>';
         $merges[] = 'A1:K1';
 
@@ -393,7 +392,6 @@ class AnnualComplianceReportExporter
         $merges[] = 'A2:K2';
         $rowsXml .= '<row r="3" ht="10" customHeight="1"/>';
 
-        // Section 1: KPI Overview
         $rowsXml .= '<row r="4" ht="22" customHeight="1">' . $this->strCell('A4', '1. ' . __('Executive KPI Overview'), 3) . '</row>';
         $merges[] = 'A4:K4';
 
@@ -443,7 +441,6 @@ class AnnualComplianceReportExporter
         $rowsXml .= '<row r="' . $r . '" ht="10" customHeight="1"/>';
         $r++;
 
-        // Section 2: 7 Mandatory Documents Recap
         $rowsXml .= '<row r="' . $r . '" ht="22" customHeight="1">' . $this->strCell('A' . $r, '2. ' . __('Recap by 7 Mandatory Documents'), 3) . '</row>';
         $merges[] = 'A' . $r . ':K' . $r;
         $r++;
@@ -525,7 +522,6 @@ class AnnualComplianceReportExporter
             . '</row>';
         $r += 2;
 
-        // Section 3: Monthly Breakdown (Jan - Dec)
         $rowsXml .= '<row r="' . $r . '" ht="22" customHeight="1">' . $this->strCell('A' . $r, '3. ' . __('Monthly Recap (by Start Date)'), 3) . '</row>';
         $merges[] = 'A' . $r . ':G' . $r;
         $r++;
@@ -671,7 +667,7 @@ class AnnualComplianceReportExporter
                 . $this->strCell('C' . $r, $pr['customer_name'], 6)
                 . $this->strCell('D' . $r, $pr['group_name'], 16)
                 . $this->strCell('E' . $r, $pr['period_label'], 16)
-                . $this->numCell('F' . $r, $pr['year_entered'], 7)
+                . ($pr['year_entered'] > 0 ? $this->numCell('F' . $r, $pr['year_entered'], 16) : $this->strCell('F' . $r, '-', 16))
                 . $this->strCell('G' . $r, $pr['project_status'], strtolower($pr['project_status']) === 'active' ? 12 : 15)
                 . $this->strCell('H' . $r, $pr['ams_name'], 6)
                 . $this->strCell('I' . $r, $pr['start_date'], 16)
@@ -737,8 +733,8 @@ class AnnualComplianceReportExporter
 
     private function buildDocumentsDetailSheet(array $data, string $yearLabel, string $generatedAt): string
     {
-        $docCodes = array_keys(self::MANDATORY_DOCS);
-        $totalCols = 8 + (count($docCodes) * 3) + 2; // 8 info + 21 (7x3) + 2 summary = 31 (A..AE)
+        $docCodes = self::LEADTIME_DOCS;
+        $totalCols = 8 + (count($docCodes) * 2) + 2;
         $lastCol = $this->colLetter($totalCols);
 
         $rowsXml = '';
@@ -747,7 +743,7 @@ class AnnualComplianceReportExporter
             'A2:' . $lastCol . '2',
         ];
 
-        $rowsXml .= '<row r="1" ht="26" customHeight="1">' . $this->strCell('A1', __('7 DOCUMENTS LINK & LEAD TIME DETAIL (PER PROJECT)'), 1) . '</row>';
+        $rowsXml .= '<row r="1" ht="26" customHeight="1">' . $this->strCell('A1', __('DOCUMENT LEAD TIME DETAIL (RR, GI, PA, PI)'), 1) . '</row>';
         $rowsXml .= '<row r="2" ht="18" customHeight="1">' . $this->strCell('A2', __('Year') . ': ' . $yearLabel . '  |  ' . __('Total Projects') . ': ' . count($data['project_rows']) . '  |  ' . $generatedAt, 2) . '</row>';
         $rowsXml .= '<row r="3" ht="8" customHeight="1"/>';
 
@@ -765,7 +761,6 @@ class AnnualComplianceReportExporter
         $row4Xml = '';
         $row5Xml = '';
 
-        // Info project (merge vertikal baris 4-5)
         foreach ($baseHeaders as $colIdx => [$label, $style]) {
             $col = $this->colLetter($colIdx);
             $row4Xml .= $this->strCell($col . '4', $label, $style);
@@ -773,27 +768,22 @@ class AnnualComplianceReportExporter
             $merges[] = $col . '4:' . $col . '5';
         }
 
-        // 7 dokumen menyamping: [Tgl Upload | Link / File Dokumen | Lead Time (Hari)]
         $colCursor = 9;
         foreach ($docCodes as $code) {
-            $startCol = $this->colLetter($colCursor);
-            $midCol = $this->colLetter($colCursor + 1);
-            $endCol = $this->colLetter($colCursor + 2);
+            $dateCol = $this->colLetter($colCursor);
+            $ltCol = $this->colLetter($colCursor + 1);
 
             $groupTitle = $code . ' (' . self::MANDATORY_DOCS[$code]['name'] . ')';
-            $row4Xml .= $this->strCell($startCol . '4', $groupTitle, 5)
-                . $this->strCell($midCol . '4', '', 5)
-                . $this->strCell($endCol . '4', '', 5);
-            $merges[] = $startCol . '4:' . $endCol . '4';
+            $row4Xml .= $this->strCell($dateCol . '4', $groupTitle, 5)
+                . $this->strCell($ltCol . '4', '', 5);
+            $merges[] = $dateCol . '4:' . $ltCol . '4';
 
-            $row5Xml .= $this->strCell($startCol . '5', __('Upload Date'), 5)
-                . $this->strCell($midCol . '5', __('Document / Link'), 4)
-                . $this->strCell($endCol . '5', __('Lead Time (Days)'), 5);
+            $row5Xml .= $this->strCell($dateCol . '5', __('Upload Date'), 5)
+                . $this->strCell($ltCol . '5', __('Lead Time (Days)'), 5);
 
-            $colCursor += 3;
+            $colCursor += 2;
         }
 
-        // Kolom ringkasan total & rata-rata lead time di ujung kanan (merge vertikal baris 4-5)
         $totalLtCol = $this->colLetter($colCursor);
         $avgLtCol = $this->colLetter($colCursor + 1);
 
@@ -817,7 +807,7 @@ class AnnualComplianceReportExporter
                 . $this->strCell('C' . $r, $pr['customer_name'], 6)
                 . $this->strCell('D' . $r, $pr['group_name'], 16)
                 . $this->strCell('E' . $r, $pr['period_label'], 16)
-                . $this->numCell('F' . $r, $pr['year_entered'], 7)
+                . ($pr['year_entered'] > 0 ? $this->numCell('F' . $r, $pr['year_entered'], 16) : $this->strCell('F' . $r, '-', 16))
                 . $this->strCell('G' . $r, $pr['ams_name'], 6)
                 . $this->strCell('H' . $r, $pr['start_date'], 16);
 
@@ -825,21 +815,18 @@ class AnnualComplianceReportExporter
             foreach ($docCodes as $code) {
                 $detail = $pr['doc_details'][$code] ?? [
                     'upload_date' => '-',
-                    'link' => '-',
                     'lead_time' => null,
                 ];
 
                 $dateCol = $this->colLetter($c);
-                $linkCol = $this->colLetter($c + 1);
-                $ltCol = $this->colLetter($c + 2);
+                $ltCol = $this->colLetter($c + 1);
 
                 $rowCells .= $this->strCell($dateCol . $r, $detail['upload_date'], 16)
-                    . $this->strCell($linkCol . $r, $detail['link'], 6)
                     . ($detail['lead_time'] !== null
                         ? $this->numCell($ltCol . $r, $detail['lead_time'], 7)
-                        : $this->strCell($ltCol . $r, '-', 16));
+                        : $this->strCell($ltCol . $r, '-', 14));
 
-                $c += 3;
+                $c += 2;
             }
 
             if ($pr['total_lead_time'] !== null) {
@@ -847,13 +834,13 @@ class AnnualComplianceReportExporter
                 $overallTotalLtCount++;
                 $rowCells .= $this->numCell($totalLtCol . $r, $pr['total_lead_time'], 10);
             } else {
-                $rowCells .= $this->strCell($totalLtCol . $r, '-', 16);
+                $rowCells .= $this->strCell($totalLtCol . $r, '-', 14);
             }
 
             if ($pr['avg_lead_time'] !== null) {
                 $rowCells .= $this->numCell($avgLtCol . $r, $pr['avg_lead_time'], 17);
             } else {
-                $rowCells .= $this->strCell($avgLtCol . $r, '-', 16);
+                $rowCells .= $this->strCell($avgLtCol . $r, '-', 14);
             }
 
             $rowsXml .= '<row r="' . $r . '" ht="20" customHeight="1">' . $rowCells . '</row>';
@@ -862,7 +849,6 @@ class AnnualComplianceReportExporter
 
         $lastDataRow = max(5, $r - 1);
 
-        // Baris Ringkasan Rata-rata Lead Time per Dokumen
         $summaryCells = '';
         for ($colIdx = 1; $colIdx <= 8; $colIdx++) {
             $col = $this->colLetter($colIdx);
@@ -871,22 +857,25 @@ class AnnualComplianceReportExporter
                 : $this->strCell($col . $r, '', 9);
         }
 
+        $docStatsByCode = $data['doc_stats_by_code'] ?? [];
+        $allLtSum = 0;
+        $allLtCount = 0;
         $c = 9;
+
         foreach ($docCodes as $code) {
-            $ds = $data['doc_stats'][$code] ?? ['leadtime_sum' => 0, 'leadtime_count' => 0];
+            $ds = $docStatsByCode[$code] ?? ['leadtime_sum' => 0, 'leadtime_count' => 0];
             $docAvgLt = $ds['leadtime_count'] > 0 ? round($ds['leadtime_sum'] / $ds['leadtime_count'], 1) : null;
+            $allLtSum += $ds['leadtime_sum'];
+            $allLtCount += $ds['leadtime_count'];
 
             $summaryCells .= $this->strCell($this->colLetter($c) . $r, '', 9)
-                . $this->strCell($this->colLetter($c + 1) . $r, '', 9)
                 . ($docAvgLt !== null
-                    ? $this->numCell($this->colLetter($c + 2) . $r, $docAvgLt, 18)
-                    : $this->strCell($this->colLetter($c + 2) . $r, '-', 10));
-            $c += 3;
+                    ? $this->numCell($this->colLetter($c + 1) . $r, $docAvgLt, 18)
+                    : $this->strCell($this->colLetter($c + 1) . $r, '-', 10));
+            $c += 2;
         }
 
         $avgProjectTotalLt = $overallTotalLtCount > 0 ? round($overallTotalLtSum / $overallTotalLtCount, 1) : null;
-        $allLtSum = array_sum(array_column($data['doc_stats'], 'leadtime_sum'));
-        $allLtCount = array_sum(array_column($data['doc_stats'], 'leadtime_count'));
         $overallDocAvgLt = $allLtCount > 0 ? round($allLtSum / $allLtCount, 1) : null;
 
         $summaryCells .= ($avgProjectTotalLt !== null ? $this->numCell($totalLtCol . $r, $avgProjectTotalLt, 18) : $this->strCell($totalLtCol . $r, '-', 10))
@@ -899,13 +888,12 @@ class AnnualComplianceReportExporter
         ];
         $c = 9;
         foreach ($docCodes as $ignored) {
-            $cols[$c] = 13;     // Upload Date
-            $cols[$c + 1] = 30; // Document / Link
-            $cols[$c + 2] = 15; // Lead Time (Days)
-            $c += 3;
+            $cols[$c] = 14;
+            $cols[$c + 1] = 15;
+            $c += 2;
         }
-        $cols[$c] = 18;     // Total Lead Time
-        $cols[$c + 1] = 18; // Avg Lead Time
+        $cols[$c] = 18;
+        $cols[$c + 1] = 18;
 
         return $this->wrapWorksheetXml($rowsXml, $cols, $merges, 'A5:' . $lastCol . $lastDataRow, 'D6');
     }
@@ -1120,45 +1108,45 @@ class AnnualComplianceReportExporter
             . '<numFmt numFmtId="165" formatCode="0.0"/>'
             . '</numFmts>'
             . '<fonts count="10">'
-            // 0: Normal
+
             . '<font><sz val="10.5"/><color rgb="FF1E293B"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
-            // 1: Banner Title White Bold
+
             . '<font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
-            // 2: Subtitle Muted
+
             . '<font><sz val="10"/><color rgb="FF475569"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
-            // 3: Section Title Navy Bold
+
             . '<font><b/><sz val="11.5"/><color rgb="FF0F172A"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
-            // 4: Header Bold Navy
+
             . '<font><b/><sz val="10.5"/><color rgb="FF1E293B"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
-            // 5: Green Bold (Verified / Compliance)
+
             . '<font><b/><sz val="10.5"/><color rgb="FF166534"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
-            // 6: Amber Bold (Pending)
+
             . '<font><b/><sz val="10.5"/><color rgb="FF92400E"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
-            // 7: Red Bold (Rejected)
+
             . '<font><b/><sz val="10.5"/><color rgb="FF991B1B"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
-            // 8: Muted Slate (Not Uploaded)
+
             . '<font><sz val="10.5"/><color rgb="FF64748B"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
-            // 9: Green Checkmark Large Bold (✓)
+
             . '<font><b/><sz val="12"/><color rgb="FF166534"/><name val="Aptos Narrow"/><scheme val="minor"/></font>'
             . '</fonts>'
             . '<fills count="9">'
-            // 0: None
+
             . '<fill><patternFill patternType="none"/></fill>'
-            // 1: Gray125
+
             . '<fill><patternFill patternType="gray125"/></fill>'
-            // 2: Deep Navy Banner (#0F295C)
+
             . '<fill><patternFill patternType="solid"><fgColor rgb="FF0F295C"/><bgColor indexed="64"/></patternFill></fill>'
-            // 3: Soft Blue Table Header (#DBEAFE)
+
             . '<fill><patternFill patternType="solid"><fgColor rgb="FFDBEAFE"/><bgColor indexed="64"/></patternFill></fill>'
-            // 4: Soft Slate Summary Row (#F1F5F9)
+
             . '<fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/><bgColor indexed="64"/></patternFill></fill>'
-            // 5: Soft Green (#DCFCE7)
+
             . '<fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/><bgColor indexed="64"/></patternFill></fill>'
-            // 6: Soft Amber (#FEF3C7)
+
             . '<fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/><bgColor indexed="64"/></patternFill></fill>'
-            // 7: Soft Red (#FEE2E2)
+
             . '<fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/><bgColor indexed="64"/></patternFill></fill>'
-            // 8: Soft Meta Bar (#F8FAFC)
+
             . '<fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/><bgColor indexed="64"/></patternFill></fill>'
             . '</fills>'
             . '<borders count="2">'
@@ -1173,47 +1161,47 @@ class AnnualComplianceReportExporter
             . '</borders>'
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
             . '<cellXfs count="21">'
-            // 0: Default
+
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-            // 1: Banner Title
+
             . '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>'
-            // 2: Subtitle Meta
+
             . '<xf numFmtId="0" fontId="2" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>'
-            // 3: Section Heading
+
             . '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
-            // 4: Table Header Left
+
             . '<xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>'
-            // 5: Table Header Center
+
             . '<xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
-            // 6: Data Left
+
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
-            // 7: Data Integer Center
+
             . '<xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-            // 8: Data Percentage Center (Green Bold)
+
             . '<xf numFmtId="10" fontId="5" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-            // 9: Summary Text Bold Left
+
             . '<xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
-            // 10: Summary Integer Bold Center
+
             . '<xf numFmtId="3" fontId="4" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-            // 11: Summary Percentage Bold Center
+
             . '<xf numFmtId="10" fontId="5" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-            // 12: Status Verified (Green fill & text)
+
             . '<xf numFmtId="3" fontId="5" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-            // 13: Status Pending (Amber fill & text)
+
             . '<xf numFmtId="3" fontId="6" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-            // 14: Status Rejected (Red fill & text)
+
             . '<xf numFmtId="3" fontId="7" fillId="7" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-            // 15: Status Not Uploaded (Slate fill & muted text)
+
             . '<xf numFmtId="3" fontId="8" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-            // 16: Data Text Center
+
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-            // 17: Decimal 1dp Center
+
             . '<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-            // 18: Summary Decimal 1dp Bold Center
+
             . '<xf numFmtId="165" fontId="4" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-            // 19: Bold Left (Project Code / AMS Name)
+
             . '<xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
-            // 20: Checkmark Verified (✓ Green Bold Center)
+
             . '<xf numFmtId="0" fontId="9" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
             . '</cellXfs>'
             . '</styleSheet>';
@@ -1443,7 +1431,7 @@ class AnnualComplianceReportExporter
     {
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
-            // Chart 2: Rekap 7 Dokumen Wajib (posisi L4:T23)
+
             . '<xdr:twoCellAnchor>'
             . '<xdr:from><xdr:col>11</xdr:col><xdr:colOff>152400</xdr:colOff><xdr:row>3</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>'
             . '<xdr:to><xdr:col>19</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>23</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>'
@@ -1456,7 +1444,7 @@ class AnnualComplianceReportExporter
             . '</xdr:graphicFrame>'
             . '<xdr:clientData/>'
             . '</xdr:twoCellAnchor>'
-            // Chart 1: Rekap Bulanan Total Setahun Jan-Des (posisi H25:S42)
+
             . '<xdr:twoCellAnchor>'
             . '<xdr:from><xdr:col>7</xdr:col><xdr:colOff>152400</xdr:colOff><xdr:row>24</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>'
             . '<xdr:to><xdr:col>19</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>41</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>'
@@ -1522,7 +1510,7 @@ class AnnualComplianceReportExporter
             . '<sheets>'
             . '<sheet name="Executive Summary" sheetId="1" r:id="rId1"/>'
             . '<sheet name="All Projects &amp; 7 Docs" sheetId="2" r:id="rId2"/>'
-            . '<sheet name="7 Documents Detail" sheetId="3" r:id="rId3"/>'
+            . '<sheet name="Lead Time (RR, GI, PA, PI)" sheetId="3" r:id="rId3"/>'
             . '<sheet name="AMS Recap" sheetId="4" r:id="rId4"/>'
             . '</sheets>'
             . '</workbook>';

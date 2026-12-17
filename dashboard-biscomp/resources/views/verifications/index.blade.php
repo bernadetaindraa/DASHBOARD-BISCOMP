@@ -12,13 +12,15 @@
 
 @section('header-actions')
     <div class="d-flex flex-wrap align-items-center gap-2">
-        <button type="button"
-                class="btn btn-success btn-sm"
-                data-bs-toggle="modal"
-                data-bs-target="#annualReportExportModal">
-            <i class="bi bi-file-earmark-spreadsheet"></i>
-            <span>{{ __('Annual Report') }}</span>
-        </button>
+        @if(in_array(auth()->user()?->role?->code, ['ADMIN', 'UI'], true))
+            <a href="{{ route('reports.annual.export') }}"
+               target="_blank"
+               rel="noopener"
+               class="btn btn-success btn-sm">
+                <i class="bi bi-file-earmark-spreadsheet"></i>
+                <span>{{ __('Annual Report') }}</span>
+            </a>
+        @endif
         <a href="{{ route('projects.index') }}" class="btn btn-sm btn-secondary">
             <i class="bi bi-folder2-open"></i> {{ __('Project List') }}
         </a>
@@ -44,7 +46,6 @@
 
 <div class="vf-wrapper">
 
-    {{-- SUMMARY STRIP --}}
     @php
         $totalQueueCount = (int) ($counts['pending'] ?? 0) + (int) ($counts['verified'] ?? 0) + (int) ($counts['rejected'] ?? 0);
         $pendingShare = $totalQueueCount > 0 ? round((($counts['pending'] ?? 0) / $totalQueueCount) * 100, 1) : 0;
@@ -110,7 +111,6 @@
         </div>
     </div>
 
-    {{-- MAIN TABLE CARD --}}
     <div class="content-card monitoring-card">
         <form id="vfFilterForm" method="GET" action="{{ route('verifications.index') }}">
             <div class="vf-header-row">
@@ -140,6 +140,7 @@
 
                     <select name="status" class="form-select form-select-sm vf-filter-select js-vf-auto-submit" aria-label="{{ __('Status') }}">
                         <option value="pending" @selected($status === 'pending')>{{ __('Pending Verification') }} ({{ $counts['pending'] }})</option>
+                        <option value="not_uploaded" @selected($status === 'not_uploaded')>{{ __('Not Uploaded') }} ({{ $counts['not_uploaded'] }})</option>
                         <option value="verified" @selected($status === 'verified')>{{ __('Verified') }} ({{ $counts['verified'] }})</option>
                         <option value="rejected" @selected($status === 'rejected')>{{ __('Rejected / Revision Needed') }} ({{ $counts['rejected'] }})</option>
                         <option value="all" @selected($status === 'all')>{{ __('All Status') }}</option>
@@ -155,11 +156,15 @@
             </div>
         </form>
 
+        @php $isVfAuditor = auth()->user()?->role?->code === 'Auditor'; @endphp
         <div class="monitoring-table-wrapper">
             <table class="table excel-table align-middle">
                 <thead>
                     <tr>
                         <th style="width: 48px;" class="text-center">{{ __('No') }}</th>
+                        @if($isVfAuditor)
+                            <th style="width: 72px;" class="text-center">{{ __('Checklist') }}</th>
+                        @endif
                         <th style="min-width: 210px;">{{ __('Project') }}</th>
                         <th style="min-width: 170px;">{{ __('Document') }}</th>
                         <th style="width: 85px;" class="text-center">{{ __('Unit') }}</th>
@@ -189,17 +194,49 @@
                             $latestVerifiedAt = $latestVerification?->verified_at?->format('d M Y, H:i');
 
                             [$statusClass, $statusIcon, $statusLabel] = match ($document->status) {
-                                'verified' => ['status-verified', 'bi-check-circle-fill', 'Verified'],
-                                'rejected' => ['status-rejected', 'bi-x-circle-fill', 'Rejected'],
-                                default    => ['status-pending', 'bi-clock-fill', 'Pending'],
+                                'verified' => ['status-verified', 'bi-check-circle-fill', __('Verified')],
+                                'rejected' => ['status-rejected', 'bi-x-circle-fill', __('Rejected')],
+                                'not_uploaded' => ['status-empty', 'bi-dash-circle', __('Not Uploaded')],
+                                default    => ['status-pending', 'bi-clock-fill', __('Pending')],
                             };
 
                             $previewUrl = $hasFile ? route('projects.evidences.preview', [$project, $evidence]) : '';
                             $downloadUrl = $hasFile ? route('projects.evidences.download', [$project, $evidence]) : '';
                             $rowNo = ($documents->firstItem() ?? 1) + $index;
+                            $isVfChecked = $document->status === 'verified';
                         @endphp
                         <tr class="{{ $focusDocumentId === $document->id ? 'vf-row-focus' : '' }}">
                             <td class="text-center text-secondary">{{ $rowNo }}</td>
+
+                            @if($isVfAuditor)
+                                <td class="text-center">
+                                    @if(!$hasFile)
+                                        <form method="POST" action="{{ route('projects.documents.checklist', [$project, $document]) }}" class="d-inline">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="checked" value="{{ $isVfChecked ? '0' : '1' }}">
+                                            <input type="hidden" name="redirect_to" value="verifications">
+                                            <input type="hidden" name="return_status" value="{{ $status }}">
+                                            <input type="hidden" name="return_unit" value="{{ $unit }}">
+                                            <input type="hidden" name="return_search" value="{{ $search }}">
+                                            <button type="submit"
+                                                    class="ps-checklist-btn {{ $isVfChecked ? 'is-checked' : '' }}"
+                                                    title="{{ $isVfChecked ? __('Uncheck verification') : __('Check to verify') }}"
+                                                    aria-label="{{ $isVfChecked ? __('Uncheck verification') : __('Check to verify') }}">
+                                                @if($isVfChecked)
+                                                    <i class="bi bi-check-lg"></i>
+                                                @endif
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="badge rounded-pill text-bg-light border text-secondary"
+                                              style="font-size: 10px; font-weight: 600;"
+                                              title="{{ __('This document has an uploaded file and must be Verified or Rejected.') }}">
+                                            <i class="bi bi-paperclip text-primary"></i>
+                                        </span>
+                                    @endif
+                                </td>
+                            @endif
 
                             <td>
                                 <div class="customer-cell">{{ $project->customer_name }}</div>
@@ -222,9 +259,11 @@
                             <td>
                                 <div class="text-truncate" style="max-width: 210px;" title="{{ $hasFile ? $fileName : '' }}">
                                     @if($hasFile)
-                                        <i class="bi bi-paperclip text-primary me-1"></i>{{ $fileName }}
+                                        <a href="{{ $previewUrl }}" target="_blank" rel="noopener" class="ps-file-trigger">
+                                            <i class="bi bi-paperclip text-primary me-1"></i>{{ $fileName }}
+                                        </a>
                                     @else
-                                        <span class="text-muted">Tanpa lampiran file</span>
+                                        <span class="text-muted">{{ __('No file attached') }}</span>
                                     @endif
                                 </div>
                                 <div class="text-muted mt-1" style="font-size: 11px;">
@@ -341,7 +380,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="empty-state">
+                            <td colspan="{{ $isVfAuditor ? 9 : 8 }}" class="empty-state">
                                 <i class="bi bi-check2-circle fs-3 text-success d-block mb-1"></i>
                                 @if($status === 'pending')
                                     {{ __('No documents waiting for verification at the moment.') }}
@@ -370,7 +409,6 @@
 
 </div>
 
-{{-- DETAIL & PREVIEW MODAL --}}
 <div class="modal fade" id="vfDetailModal" tabindex="-1" aria-labelledby="vfDetailModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
@@ -454,7 +492,6 @@
     </div>
 </div>
 
-{{-- CONFIRM VERIFY / REJECT MODAL --}}
 <div class="modal fade" id="vfConfirmModal" tabindex="-1" aria-labelledby="vfConfirmModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
@@ -789,7 +826,6 @@ document.addEventListener('DOMContentLoaded', function () {
         confirmModal?.show();
     });
 
-    // Auto-buka modal detail jika pengguna datang dari klik notifikasi dokumen tertentu
     const focusDocId = @json($focusDocumentId);
     if (focusDocId) {
         const targetBtn = document.querySelector('.js-vf-open-detail[data-doc-id="' + focusDocId + '"]');

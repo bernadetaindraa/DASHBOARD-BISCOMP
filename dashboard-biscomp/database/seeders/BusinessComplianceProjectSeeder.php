@@ -14,7 +14,6 @@ class BusinessComplianceProjectSeeder extends Seeder
 {
     public function run(): void
     {
-        // Data diambil dari Excel Business Compliance terbaru (95 baris).
         $rows = json_decode(<<<'JSON'
 [
     {
@@ -1935,11 +1934,10 @@ JSON, true, 512, JSON_THROW_ON_ERROR);
             );
         }
 
-        // Mapping AMS sesuai data users yang sudah dikonfirmasi.
         $amsUserIds = [
             'Faisal' => 3,
             'Budi' => 4,
-            'Ais' => 6, // Ais adalah Rizka Nugraha Wahyudi.
+            'Ais' => 6,
         ];
 
         $amsUsers = [];
@@ -1951,7 +1949,6 @@ JSON, true, 512, JSON_THROW_ON_ERROR);
             }
         }
 
-        // Pastikan semua kode proyek terisi sebelum menghapus data lama.
         foreach ($rows as $row) {
             if (empty($row['project_code']) || empty($row['customer'])) {
                 throw new RuntimeException(
@@ -1960,7 +1957,6 @@ JSON, true, 512, JSON_THROW_ON_ERROR);
             }
         }
 
-        // Kelompokkan dan urutkan per project code agar nomor periode konsisten.
         usort($rows, function ($a, $b) {
             $codeComparison = strcmp($a['project_code'], $b['project_code']);
 
@@ -1976,14 +1972,6 @@ JSON, true, 512, JSON_THROW_ON_ERROR);
         });
 
         DB::transaction(function () use ($rows, $documentTypes, $amsUsers) {
-            /*
-             * REPLACE TOTAL:
-             * Menghapus seluruh master project lama.
-             * project_periods dan project_period_documents ikut terhapus
-             * melalui cascadeOnDelete() pada migration.
-             *
-             * Data users, roles, units, dan document_types tidak dihapus.
-             */
             Project::query()->delete();
 
             $periodCounters = [];
@@ -1991,7 +1979,6 @@ JSON, true, 512, JSON_THROW_ON_ERROR);
             foreach ($rows as $row) {
                 $projectCode = trim($row['project_code']);
 
-                // Satu project code menjadi satu master project.
                 $project = Project::query()->firstOrCreate(
                     ['project_code' => $projectCode],
                     [
@@ -2012,7 +1999,6 @@ JSON, true, 512, JSON_THROW_ON_ERROR);
                     ? 'inactive'
                     : 'active';
 
-                // Event created pada ProjectPeriod otomatis membuat checklist.
                 $period = ProjectPeriod::query()->create([
                     'project_id' => $project->id,
                     'period_number' => $periodNumber,
@@ -2026,8 +2012,6 @@ JSON, true, 512, JSON_THROW_ON_ERROR);
                 foreach ($row['documents'] as $documentCode => $status) {
                     $documentType = $documentTypes->get($documentCode);
 
-                    // Tidak menggunakan current_evidence_id karena kolom
-                    // tersebut tidak ada pada migration yang diberikan.
                     $period->documents()->updateOrCreate(
                         ['document_type_id' => $documentType->id],
                         ['status' => $status]

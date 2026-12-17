@@ -24,7 +24,6 @@ class SetLocaleFromBrowser
 
     protected function resolveLocale(Request $request): string
     {
-        // 1. Jika pengguna memilih bahasa secara manual melalui session, gunakan pilihan tersebut.
         if ($request->hasSession()) {
             $sessionLocale = $request->session()->get('app_locale');
             if (is_string($sessionLocale) && in_array($sessionLocale, self::SUPPORTED_LOCALES, true)) {
@@ -32,7 +31,6 @@ class SetLocaleFromBrowser
             }
         }
 
-        // 2. Default (Auto): deteksi otomatis sesuai bahasa laptop / browser (header Accept-Language).
         foreach ($request->getLanguages() as $lang) {
             $normalized = strtolower(str_replace('-', '_', (string) $lang));
             $primary = explode('_', $normalized)[0] ?? '';

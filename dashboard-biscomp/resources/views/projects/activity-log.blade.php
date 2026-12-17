@@ -38,7 +38,7 @@
 <div class="al-wrapper">
 
     @if($isGlobal)
-        {{-- DIREKTORI ACTIVITY LOG PER PROJECT --}}
+
         <div class="al-card p-3">
             <form method="GET"
                   id="activityLogFilterForm"
@@ -166,7 +166,7 @@
             </div>
         </div>
     @else
-        {{-- ACTIVITY LOG SPESIFIK PER PROJECT --}}
+
         @php
             $latestPeriod = $project->periods->sortByDesc('period_number')->first();
             $isProjectActive = strtolower(trim((string) ($latestPeriod?->status ?? 'active'))) === 'active';

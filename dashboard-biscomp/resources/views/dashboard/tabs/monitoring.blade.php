@@ -33,8 +33,6 @@
         </form>
     </div>
 
-
-    {{-- TABLE TOOLBAR --}}
     <div class="monitoring-toolbar">
 
         <div class="freeze-controls">
@@ -76,12 +74,10 @@
 
     </div>
 
-
-    {{-- TABLE --}}
     <div class="monitoring-table-wrapper" id="monitoringTableWrapper">
 
         <table id="monitoringTable" class="table excel-table align-middle">
-            
+
         <thead>
             <tr>
                 <th>
@@ -180,7 +176,6 @@
             </tr>
         </thead>
 
-
             <tbody>
 
                 @forelse ($periods as $index => $period)
@@ -242,8 +237,7 @@
                                 ? $period->end_date->translatedFormat('d M Y')
                                 : '-' }}
                         </td>
- 
-                        {{-- DOCUMENT STATUS --}}
+
                         @foreach ($documentCodes as $code)
 
                             @php
@@ -303,7 +297,6 @@
 
                         @endforeach
 
-                        {{-- COMPLIANCE --}}
                         <td data-sort-value="{{ $percentage }}">
                             <div class="compliance-cell">
                                 <div class="compliance-progress">
@@ -316,7 +309,6 @@
                             </div>
                         </td>
 
-                        {{-- ACTION --}}
                         <td class="text-center">
 
                             <div class="dropdown">
@@ -332,7 +324,7 @@
                                 </button>
 
                                 <ul class="dropdown-menu dropdown-menu-end action-menu">
-                                    {{-- VIEW --}}
+
                                     @if($permissions['view_dashboard'])
                                         <li>
                                             <a class="dropdown-item"
@@ -343,7 +335,6 @@
                                         </li>
                                     @endif
 
-                                    {{-- EDIT --}}
                                     @if($permissions['edit_project'])
                                         <li>
                                             <a class="dropdown-item"
@@ -354,7 +345,6 @@
                                         </li>
                                     @endif
 
-                                    {{-- ACTIVITY LOG --}}
                                     @if($permissions['view_activity_log'])
                                         <li>
                                             <a class="dropdown-item"
@@ -365,7 +355,6 @@
                                         </li>
                                     @endif
 
-                                    {{-- TOGGLE ACTIVE / INACTIVE STATUS (WITH CONFIRMATION MODAL) --}}
                                     @if($permissions['edit_project'])
                                         @php
                                             $isMonActive = strtolower(trim((string) ($period->status ?? 'active'))) === 'active';
@@ -388,6 +377,29 @@
                                                     data-confirm-btn-icon="{{ $isMonActive ? 'bi-pause-circle' : 'bi-play-circle' }}">
                                                 <i class="bi {{ $isMonActive ? 'bi-pause-circle' : 'bi-play-circle' }}"></i>
                                                 <span>{{ $isMonActive ? __('Set Inactive') : __('Set Active') }}</span>
+                                            </button>
+                                        </li>
+                                    @endif
+
+                                    @if($permissions['delete_project'] ?? false)
+                                        @if(!($permissions['edit_project'] ?? false))
+                                            <li><hr class="dropdown-divider my-1"></li>
+                                        @endif
+                                        <li>
+                                            <button type="button"
+                                                    class="dropdown-item text-danger js-confirm-action"
+                                                    data-confirm-url="{{ route('projects.destroy', $period->project_id) }}"
+                                                    data-confirm-method="DELETE"
+                                                    data-confirm-title="{{ __('Delete Project') }}"
+                                                    data-confirm-icon="bi-trash3 text-danger"
+                                                    data-confirm-message="{{ __('Are you sure you want to permanently delete this project along with all its periods and documents? This action cannot be undone.') }}"
+                                                    data-confirm-subject="{{ $period->project->project_code ?? '-' }}"
+                                                    data-confirm-subtext="{{ $period->project->customer_name ?? '-' }}"
+                                                    data-confirm-btn-text="{{ __('Delete Project') }}"
+                                                    data-confirm-btn-class="btn-danger"
+                                                    data-confirm-btn-icon="bi-trash3">
+                                                <i class="bi bi-trash3 text-danger"></i>
+                                                <span>{{ __('Delete') }}</span>
                                             </button>
                                         </li>
                                     @endif
@@ -440,27 +452,7 @@
 
     </div>
 
-
-    {{-- PAGINATION --}}
     <div class="monitoring-pagination">
-
-        <!-- <div class="pagination-info">
-
-            Showing
-
-            <strong>{{ $periods->firstItem() ?? 0 }}</strong>
-
-            to
-
-            <strong>{{ $periods->lastItem() ?? 0 }}</strong>
-
-            of
-
-            <strong>{{ $periods->total() }}</strong>
-
-            results
-
-        </div> -->
 
         <div class="pagination-controls">
 
@@ -491,11 +483,6 @@
 
 </div>
 
-
-{{-- =========================================
-     JAVASCRIPT
-========================================= --}}
-
 @push('scripts')
 
 <script>
@@ -519,11 +506,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const searchPerPage = document.getElementById('searchPerPage');
 
     if (!table || !wrapper) return;
-
-
-    // ======================================
-    // 1. FREEZE COLUMNS
-    // ======================================
 
     let frozenColumns = 3;
 
@@ -579,7 +561,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-
     freezeMinus?.addEventListener('click', function () {
 
         frozenColumns = Math.max(0, frozenColumns - 1);
@@ -588,7 +569,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
-
     freezePlus?.addEventListener('click', function () {
 
         frozenColumns = Math.min(6, frozenColumns + 1);
@@ -596,11 +576,6 @@ document.addEventListener('DOMContentLoaded', function () {
         applyFreezeColumns();
 
     });
-
-
-    // ======================================
-    // 2. FREEZE ACTION COLUMN
-    // ======================================
 
     function applyFreezeAction() {
 
@@ -619,13 +594,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-
     freezeActions?.addEventListener('change', applyFreezeAction);
-
-
-    // ======================================
-    // 3. STICKY HEADER
-    // ======================================
 
     function applyStickyHeader() {
 
@@ -648,13 +617,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-
     stickyHeader?.addEventListener('change', applyStickyHeader);
-
-
-    // ======================================
-    // 4. SCROLL BOX
-    // ======================================
 
     scrollBox?.addEventListener('change', function () {
 
@@ -667,11 +630,6 @@ document.addEventListener('DOMContentLoaded', function () {
             : 'visible';
 
     });
-
-
-    // ======================================
-    // 5. GLOBAL AUTO SEARCH
-    // ======================================
 
     let searchTimeout;
 
@@ -689,7 +647,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         });
 
-
         searchInput.addEventListener('keydown', function (event) {
 
             if (event.key === 'Enter') {
@@ -706,11 +663,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-
-    // ======================================
-    // 6. AUTO CHANGE PER PAGE
-    // ======================================
-
     perPageSelect?.addEventListener('change', function () {
 
         if (!searchForm || !searchPerPage) return;
@@ -720,11 +672,6 @@ document.addEventListener('DOMContentLoaded', function () {
         searchForm.submit();
 
     });
-
-
-    // ======================================
-    // 7. TABLE COLUMN SORTING
-    // ======================================
 
     const sortButtons = document.querySelectorAll('.sort-button');
 
@@ -737,7 +684,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const sortType = this.dataset.sort;
 
-            // Toggle ascending / descending
             if (currentSortColumn === columnIndex) {
                 currentSortDirection =
                     currentSortDirection === 'asc' ? 'desc' : 'asc';
@@ -752,7 +698,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 tbody.querySelectorAll('tr')
             ).filter(row => row.children.length > 1);
 
-            // Sorting data
             rows.sort((rowA, rowB) => {
 
                 const cellA = rowA.children[columnIndex];
@@ -764,7 +709,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 let valueB = cellB.dataset.sortValue ??
                     cellB.textContent.trim();
 
-                // Empty values placed at the bottom
                 const emptyA = valueA === '' || valueA === '-';
                 const emptyB = valueB === '' || valueB === '-';
 
@@ -811,10 +755,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
             });
 
-            // Update row order
             rows.forEach(row => tbody.appendChild(row));
 
-            // Update sorting icons
             sortButtons.forEach((item, index) => {
 
                 const icon = item.querySelector('.sort-icon');
@@ -837,7 +779,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             });
 
-            // Reapply freeze columns after sorting
             applyFreezeColumns();
 
             if (freezeActions) {
@@ -847,11 +788,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
     });
-
-
-    // ======================================
-    // INITIALIZE
-    // ======================================
 
     applyFreezeColumns();
     applyFreezeAction();

@@ -21,12 +21,11 @@
 @section('content')
 
 @php
-    $totalCols = 6 + (count($visibleDocs) * 3);
+    $totalCols = 7 + (count($visibleDocs) * 3);
 @endphp
 
 <div class="lt-wrapper">
 
-    {{-- SUMMARY STRIP --}}
     @php
         $docCardMeta = [
             'RR' => ['theme' => 'lt-kpi-rr', 'icon' => 'bi-shield-exclamation'],
@@ -83,19 +82,24 @@
         </div>
     </div>
 
-    {{-- MAIN TABLE CARD --}}
     <div class="content-card monitoring-card">
 
+        @php
+            $ltActiveFilterCount = collect(['year', 'month', 'doc_code', 'completion_state', 'status', 'ams_id'])
+                ->filter(fn ($key) => request()->filled($key))
+                ->count();
+        @endphp
+
         <form id="ltFilterForm" method="GET" action="{{ route('projects.leadtime') }}">
-            {{-- TOP ROW: TITLE + SEARCH --}}
+
             <div class="lt-header-row">
                 <div class="lt-title-group">
                     <h5 class="mb-0">{{ __('Document Lead Time') }}</h5>
                     <span id="ltProjectCount" class="lt-count-text">{{ $stats['total_periods'] }} {{ __('projects') }}</span>
                 </div>
 
-                <div class="monitoring-search">
-                    <div class="search-box">
+                <div class="lt-header-actions">
+                    <div class="pi-search-box">
                         <i class="bi bi-search"></i>
                         <input type="text"
                                name="search"
@@ -104,57 +108,103 @@
                                autocomplete="off"
                                placeholder="{{ __('Search project, code, month, year...') }}">
                     </div>
+
+                    <div class="dropdown">
+                        <button type="button"
+                                id="ltFilterTriggerBtn"
+                                class="bcomp-filter-btn {{ $ltActiveFilterCount > 0 ? 'has-active' : '' }}"
+                                data-bs-toggle="dropdown"
+                                data-bs-auto-close="outside"
+                                aria-expanded="false"
+                                title="{{ __('Filter') }}">
+                            <i id="ltFilterTriggerIcon" class="bi {{ $ltActiveFilterCount > 0 ? 'bi-funnel-fill' : 'bi-funnel' }}"></i>
+                            <span>{{ __('Filter') }}</span>
+                            <span id="ltFilterCountBadge" class="bcomp-filter-count {{ $ltActiveFilterCount === 0 ? 'is-zero' : '' }}">
+                                {{ $ltActiveFilterCount }}
+                            </span>
+                        </button>
+
+                        <div class="dropdown-menu dropdown-menu-end pi-popover-menu mt-2">
+                            <div class="bcomp-filter-header">
+                                <span class="bcomp-filter-title">
+                                    <i class="bi bi-funnel text-primary"></i>
+                                    {{ __('Filter') }}
+                                </span>
+                                <button type="button" id="ltResetBtn" class="bcomp-filter-reset-link">
+                                    {{ __('Reset') }}
+                                </button>
+                            </div>
+
+                            <div class="bcomp-filter-grid">
+                                <div class="bcomp-filter-field">
+                                    <label for="ltFilterYear" class="bcomp-filter-label">{{ __('Year') }}</label>
+                                    <select id="ltFilterYear" name="year" data-chip-label="{{ __('Year') }}" class="form-select form-select-sm bcomp-filter-panel-select js-lt-auto-filter">
+                                        <option value="">{{ __('All Years Filter') }}</option>
+                                        @foreach($years as $yr)
+                                            <option value="{{ $yr }}" @selected((string) request('year') === (string) $yr)>{{ $yr }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="bcomp-filter-field">
+                                    <label for="ltFilterMonth" class="bcomp-filter-label">{{ __('Month') }}</label>
+                                    <select id="ltFilterMonth" name="month" data-chip-label="{{ __('Month') }}" class="form-select form-select-sm bcomp-filter-panel-select js-lt-auto-filter">
+                                        <option value="">{{ __('All Months') }}</option>
+                                        @foreach($monthNames as $mNum => $mLabel)
+                                            <option value="{{ $mNum }}" @selected((string) request('month') === (string) $mNum)>{{ $mLabel }}</option>
+                                        @endforeach
+                                        <option value="none" @selected(request('month') === 'none')>{{ __('No Date Yet') }}</option>
+                                    </select>
+                                </div>
+
+                                <div class="bcomp-filter-field">
+                                    <label for="ltFilterDoc" class="bcomp-filter-label">{{ __('Document') }}</label>
+                                    <select id="ltFilterDoc" name="doc_code" data-chip-label="{{ __('Document') }}" class="form-select form-select-sm bcomp-filter-panel-select js-lt-auto-filter">
+                                        <option value="">{{ __('All Documents') }}</option>
+                                        @foreach($allDocDefs as $code => $def)
+                                            <option value="{{ $code }}" @selected(strtoupper((string) request('doc_code')) === $code)>
+                                                {{ $def['name'] }} ({{ $code }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="bcomp-filter-field">
+                                    <label for="ltFilterStatus" class="bcomp-filter-label">{{ __('Compliance') }}</label>
+                                    <select id="ltFilterStatus" name="completion_state" data-chip-label="{{ __('Compliance') }}" class="form-select form-select-sm bcomp-filter-panel-select js-lt-auto-filter">
+                                        <option value="">{{ __('All Status') }}</option>
+                                        <option value="complete" @selected(request('completion_state') === 'complete')>{{ __('Complete') }}</option>
+                                        <option value="incomplete" @selected(request('completion_state') === 'incomplete')>{{ __('Incomplete') }}</option>
+                                    </select>
+                                </div>
+
+                                <div class="bcomp-filter-field">
+                                    <label for="ltFilterProjectStatus" class="bcomp-filter-label">{{ __('Project Status') }}</label>
+                                    <select id="ltFilterProjectStatus" name="status" data-chip-label="{{ __('Project Status') }}" class="form-select form-select-sm bcomp-filter-panel-select js-lt-auto-filter">
+                                        <option value="">{{ __('All Status') }}</option>
+                                        <option value="active" @selected(request('status') === 'active')>{{ __('Active') }}</option>
+                                        <option value="inactive" @selected(request('status') === 'inactive')>{{ __('Inactive') }}</option>
+                                    </select>
+                                </div>
+
+                                <div class="bcomp-filter-field">
+                                    <label for="ltFilterAms" class="bcomp-filter-label">{{ __('AMS') }}</label>
+                                    <select id="ltFilterAms" name="ams_id" data-chip-label="{{ __('AMS') }}" class="form-select form-select-sm bcomp-filter-panel-select js-lt-auto-filter">
+                                        <option value="">{{ __('All AMS') }}</option>
+                                        @foreach($amsUsers as $ams)
+                                            <option value="{{ $ams->id }}" @selected((string) request('ams_id') === (string) $ams->id)>{{ $ams->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            {{-- COMPACT FILTER TOOLBAR (RIGHT ALIGNED) --}}
-            <div class="monitoring-toolbar justify-content-end">
-                <div class="lt-filter-group justify-content-end ms-auto">
-                    <button type="button" id="ltResetBtn" class="btn btn-sm lt-reset-btn">
-                        <i class="bi bi-arrow-counterclockwise"></i> {{ __('Reset') }}
-                    </button>
-
-                    <select name="year" class="form-select form-select-sm lt-filter-select js-lt-auto-filter" aria-label="{{ __('Year') }}">
-                        <option value="">{{ __('All Years Filter') }}</option>
-                        @foreach($years as $yr)
-                            <option value="{{ $yr }}" @selected((string) request('year') === (string) $yr)>{{ $yr }}</option>
-                        @endforeach
-                    </select>
-
-                    <select name="month" class="form-select form-select-sm lt-filter-select js-lt-auto-filter" aria-label="Month">
-                        <option value="">{{ __('All Months') }}</option>
-                        @foreach($monthNames as $mNum => $mLabel)
-                            <option value="{{ $mNum }}" @selected((string) request('month') === (string) $mNum)>{{ $mLabel }}</option>
-                        @endforeach
-                        <option value="none" @selected(request('month') === 'none')>{{ __('No Date Yet') }}</option>
-                    </select>
-
-                    <select name="doc_code" class="form-select form-select-sm lt-filter-select js-lt-auto-filter" aria-label="{{ __('Document') }}">
-                        <option value="">{{ __('All Documents') }}</option>
-                        @foreach($allDocDefs as $code => $def)
-                            <option value="{{ $code }}" @selected(strtoupper((string) request('doc_code')) === $code)>
-                                {{ $def['name'] }} ({{ $code }})
-                            </option>
-                        @endforeach
-                    </select>
-
-                    <select name="completion_state" class="form-select form-select-sm lt-filter-select js-lt-auto-filter" aria-label="{{ __('Status') }}">
-                        <option value="">{{ __('All Status') }}</option>
-                        <option value="complete" @selected(request('completion_state') === 'complete')>{{ __('Complete') }}</option>
-                        <option value="incomplete" @selected(request('completion_state') === 'incomplete')>{{ __('Incomplete') }}</option>
-                    </select>
-
-                    <select name="ams_id" class="form-select form-select-sm lt-filter-select js-lt-auto-filter" aria-label="{{ __('AMS') }}">
-                        <option value="">{{ __('All AMS') }}</option>
-                        @foreach($amsUsers as $ams)
-                            <option value="{{ $ams->id }}" @selected((string) request('ams_id') === (string) $ams->id)>{{ $ams->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
+            <div id="ltActiveFilterBar" class="lt-active-chips-bar {{ $ltActiveFilterCount === 0 ? 'd-none' : '' }}"></div>
         </form>
 
-        {{-- FREEZE COLUMNS & TABLE OPTIONS TOOLBAR --}}
         <div class="lt-freeze-bar">
             <div class="freeze-controls">
                 <span>{{ __('Freeze Panes:') }}</span>
@@ -183,7 +233,6 @@
             </div>
         </div>
 
-        {{-- TABLE AREA (AJAX TARGET) --}}
         <div id="ltTableArea">
             <div class="monitoring-table-wrapper">
                 <table id="ltTable" class="table excel-table align-middle">
@@ -214,6 +263,11 @@
                                     {{ __('End Date') }} <i class="bi bi-arrow-down-up sort-icon"></i>
                                 </button>
                             </th>
+                            <th rowspan="2" class="text-center" style="min-width: 100px;">
+                                <button type="button" class="sort-button justify-content-center" data-col-index="5" data-sort="text">
+                                    {{ __('Project Status') }} <i class="bi bi-arrow-down-up sort-icon"></i>
+                                </button>
+                            </th>
                             @foreach($visibleDocs as $code => $def)
                                 <th colspan="3" class="text-center lt-group-sep">
                                     {{ $def['name'] }} ({{ $code }})
@@ -239,13 +293,10 @@
 
                                 <td class="lt-col-name" data-sort-value="{{ $row['customer_name'] }}">
                                     <div class="customer-cell">{{ $row['customer_name'] }}</div>
-                                    @if($row['period_number'] > 1 || $row['period_status'] === 'inactive' || $row['ams_name'])
+                                    @if($row['period_number'] > 1 || $row['ams_name'])
                                         <div class="customer-meta">
                                             @if($row['period_number'] > 1)
                                                 <span class="meta-tag">P{{ $row['period_number'] }}</span>
-                                            @endif
-                                            @if($row['period_status'] === 'inactive')
-                                                <span class="meta-tag">Tidak Aktif</span>
                                             @endif
                                             @if($row['ams_name'])
                                                 <span>{{ $row['ams_name'] }}</span>
@@ -266,6 +317,15 @@
 
                                 <td data-sort-value="{{ $row['end_date'] ? $row['end_date']->timestamp : 0 }}">
                                     {{ $row['end_date'] ? $row['end_date']->translatedFormat('d M Y') : '-' }}
+                                </td>
+
+                                @php
+                                    $isPeriodActive = ($row['period_status'] ?? 'active') === 'active';
+                                @endphp
+                                <td class="text-center" data-sort-value="{{ $isPeriodActive ? 'active' : 'inactive' }}">
+                                    <span class="status-pill {{ $isPeriodActive ? 'status-pill-active' : 'status-pill-inactive' }}">
+                                        {{ $isPeriodActive ? __('Active') : __('Inactive') }}
+                                    </span>
                                 </td>
 
                                 @foreach($visibleDocs as $code => $def)
@@ -378,6 +438,7 @@
                                 <td class="lt-col-name">{{ __('Total Completed') }}</td>
                                 <td></td>
                                 <td></td>
+                                <td></td>
                                 <td class="text-end text-secondary fw-semibold">
                                     {{ $stats['total_periods'] }} {{ __('Projects') }}
                                 </td>
@@ -435,7 +496,6 @@
                 </table>
             </div>
 
-            {{-- LEGEND --}}
             <div class="monitoring-legend">
                 <span class="legend-title">{{ __('Legend:') }}</span>
 
@@ -567,11 +627,91 @@
         const filterForm = document.getElementById('ltFilterForm');
         const searchInput = document.getElementById('ltSearchInput');
         const resetBtn = document.getElementById('ltResetBtn');
+        const filterTriggerBtn = document.getElementById('ltFilterTriggerBtn');
+        const filterTriggerIcon = document.getElementById('ltFilterTriggerIcon');
+        const filterCountBadge = document.getElementById('ltFilterCountBadge');
+        const activeFilterBar = document.getElementById('ltActiveFilterBar');
         const kpiContainer = document.getElementById('ltKpiSummary');
         const tableArea = document.getElementById('ltTableArea');
         const projectCount = document.getElementById('ltProjectCount');
+        const resetLabel = @json(__('Reset'));
         let debounceTimer = null;
         let activeController = null;
+
+        function resetAllFilters() {
+            filterForm.querySelectorAll('select.js-lt-auto-filter').forEach(function (el) {
+                el.value = '';
+            });
+            if (searchInput) {
+                searchInput.value = '';
+            }
+            applyFilters();
+        }
+
+        function syncFilterUi() {
+            const selects = filterForm.querySelectorAll('select.js-lt-auto-filter');
+            const activeItems = [];
+
+            selects.forEach(function (sel) {
+                if (sel.value !== '') {
+                    const selectedOpt = sel.options[sel.selectedIndex];
+                    activeItems.push({
+                        select: sel,
+                        label: sel.dataset.chipLabel || sel.name,
+                        text: selectedOpt ? selectedOpt.textContent.trim() : sel.value
+                    });
+                }
+            });
+
+            const count = activeItems.length;
+
+            if (filterCountBadge) {
+                filterCountBadge.textContent = String(count);
+                filterCountBadge.classList.toggle('is-zero', count === 0);
+            }
+            if (filterTriggerBtn) {
+                filterTriggerBtn.classList.toggle('has-active', count > 0);
+            }
+            if (filterTriggerIcon) {
+                filterTriggerIcon.className = count > 0 ? 'bi bi-funnel-fill' : 'bi bi-funnel';
+            }
+
+            if (activeFilterBar) {
+                activeFilterBar.innerHTML = '';
+                activeFilterBar.classList.toggle('d-none', count === 0);
+
+                activeItems.forEach(function (item) {
+                    const chip = document.createElement('span');
+                    chip.className = 'pi-filter-chip';
+
+                    const textSpan = document.createElement('span');
+                    textSpan.textContent = item.label + ': ' + item.text;
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'pi-filter-chip-remove';
+                    removeBtn.setAttribute('aria-label', resetLabel);
+                    removeBtn.innerHTML = '<i class="bi bi-x"></i>';
+                    removeBtn.addEventListener('click', function () {
+                        item.select.value = '';
+                        applyFilters();
+                    });
+
+                    chip.appendChild(textSpan);
+                    chip.appendChild(removeBtn);
+                    activeFilterBar.appendChild(chip);
+                });
+
+                if (count > 0) {
+                    const clearAllBtn = document.createElement('button');
+                    clearAllBtn.type = 'button';
+                    clearAllBtn.className = 'bcomp-filter-reset-link ms-1';
+                    clearAllBtn.textContent = resetLabel;
+                    clearAllBtn.addEventListener('click', resetAllFilters);
+                    activeFilterBar.appendChild(clearAllBtn);
+                }
+            }
+        }
 
         function syncStickySubHeader() {
             const table = document.getElementById('ltTable');
@@ -670,6 +810,7 @@
         }
 
         function applyFilters() {
+            syncFilterUi();
             const url = buildFilterUrl();
             if (activeController) {
                 activeController.abort();
@@ -717,6 +858,10 @@
         filterForm.addEventListener('submit', function (e) {
             e.preventDefault();
             applyFilters();
+            if (filterTriggerBtn && window.bootstrap && window.bootstrap.Dropdown) {
+                const instance = window.bootstrap.Dropdown.getInstance(filterTriggerBtn);
+                if (instance) instance.hide();
+            }
         });
 
         filterForm.querySelectorAll('.js-lt-auto-filter').forEach(function (el) {
@@ -732,15 +877,11 @@
 
         if (resetBtn) {
             resetBtn.addEventListener('click', function () {
-                filterForm.querySelectorAll('select').forEach(function (el) {
-                    el.value = '';
-                });
-                if (searchInput) {
-                    searchInput.value = '';
-                }
-                applyFilters();
+                resetAllFilters();
             });
         }
+
+        syncFilterUi();
 
         const freezeMinus = document.getElementById('ltFreezeMinus');
         const freezePlus = document.getElementById('ltFreezePlus');
@@ -765,7 +906,7 @@
             });
 
             let left = 0;
-            const maxCols = Math.min(ltFrozenColumns, 5);
+            const maxCols = Math.min(ltFrozenColumns, 6);
 
             for (let i = 0; i < maxCols; i++) {
                 const header = groupHeaders[i];
@@ -845,7 +986,7 @@
         });
 
         freezePlus?.addEventListener('click', function () {
-            ltFrozenColumns = Math.min(5, ltFrozenColumns + 1);
+            ltFrozenColumns = Math.min(6, ltFrozenColumns + 1);
             applyLtFreezeColumns();
         });
 

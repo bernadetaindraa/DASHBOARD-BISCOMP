@@ -1,29 +1,3 @@
-/* ==========================================================================
-   BCOMP — GARUDA DAYA PRATAMA SEJAHTERA
-   Unified Application Stylesheet
-
-   TABLE OF CONTENTS
-   --------------------------------------------------------------------------
-   01. Theme Variables & Base
-   02. Navbar, Mobile Sidebar, Global Search & Notifications
-   03. Page Header, Breadcrumb, Cards, Stat Cards & Global Buttons
-   04. Shared Data Tables, Toolbar, Status Badges, Action Menu & Pagination
-   05. Auth / Login Page (body.auth-login-page)
-   06. Dashboard: Tabs, Incomplete & Statistics
-   07. Dashboard: Monitoring Table (#monitoringTable)
-   08. Projects: List (Index)
-   09. Projects: Detail (Show)
-   10. Projects: Create & Edit
-   11. Projects: Lead Time
-   12. Projects: Activity Log
-   13. Document Verification Queue
-   ========================================================================== */
-
-
-/* ==========================================================================
-   01. THEME VARIABLES & BASE
-   ========================================================================== */
-
 :root {
     --brand-navy: #1E2229;
     --brand-blue: #0052B4;
@@ -54,7 +28,6 @@ body {
     display: none !important;
 }
 
-/* Reusable Drag & Drop File Upload Dropzone */
 .upload-dropzone {
     position: relative;
     border: 1.5px dashed #cbd5e1;
@@ -193,11 +166,6 @@ body {
     text-align: center;
 }
 
-
-/* ==========================================================================
-   02. NAVBAR, MOBILE SIDEBAR, GLOBAL SEARCH & NOTIFICATIONS
-   ========================================================================== */
-
 .top-navbar {
     background: #ffffff;
     border-bottom: 1px solid #E2E8F0;
@@ -307,7 +275,6 @@ body {
     font-weight: 700;
 }
 
-/* Global Search Bar + Live Dropdown */
 .navbar-search-wrapper {
     position: relative;
 }
@@ -381,7 +348,6 @@ body {
     color: var(--brand-navy);
 }
 
-/* Notification Dropdown */
 .notif-badge-count {
     position: absolute;
     top: 0;
@@ -444,7 +410,6 @@ body {
     flex-shrink: 0;
 }
 
-/* Navbar Icon, Language & Profile Buttons */
 .nav-icon-btn {
     width: 36px;
     height: 36px;
@@ -523,7 +488,6 @@ body {
     gap: 6px;
 }
 
-/* Mobile Sidebar (< 992px) */
 @media (max-width: 991.98px) {
     .top-navbar.sidebar-open {
         z-index: 1060;
@@ -551,15 +515,38 @@ body {
         left: 0;
     }
 
+    .top-navbar .navbar-collapse .nav-item.dropdown > .dropdown-toggle {
+        pointer-events: none;
+        cursor: default;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #94A3B8 !important;
+        padding: 0.65rem 0.75rem 0.25rem;
+        margin-top: 0.35rem;
+    }
+
+    .top-navbar .navbar-collapse .nav-item.dropdown > .dropdown-toggle::after {
+        display: none;
+    }
+
     .top-navbar .navbar-collapse .navbar-submenu {
+        display: block !important;
         position: static;
         float: none;
         min-width: 100%;
         box-shadow: none;
-        border: 1px solid #EEF2F6;
-        background: #F8FAFC;
-        margin-top: 4px;
-        margin-bottom: 6px;
+        border: none;
+        background: transparent;
+        padding: 0;
+        margin: 0;
+    }
+
+    .top-navbar .navbar-collapse .navbar-submenu .dropdown-item {
+        padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+        border-radius: 6px;
+        font-size: 0.875rem;
     }
 
     .sidebar-header-mobile {
@@ -598,11 +585,6 @@ body {
         border: none !important;
     }
 }
-
-
-/* ==========================================================================
-   03. PAGE HEADER, BREADCRUMB, CARDS, STAT CARDS & GLOBAL BUTTONS
-   ========================================================================== */
 
 .page-header {
     background: #ffffff;
@@ -826,7 +808,6 @@ body {
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
 }
 
-/* Auto-Dismiss Alert Toast Stack (Top-Right) with Countdown Line */
 .bcomp-toast-stack {
     position: fixed;
     top: 72px;
@@ -948,7 +929,6 @@ body {
     }
 }
 
-/* Global Button Standard */
 .btn,
 .btn-sm {
     height: 32px;
@@ -1034,11 +1014,6 @@ body {
     border-color: #0D9488 !important;
     color: #ffffff !important;
 }
-
-
-/* ==========================================================================
-   04. SHARED DATA TABLES, TOOLBAR, STATUS BADGES, ACTION MENU & PAGINATION
-   ========================================================================== */
 
 .monitoring-card {
     background: #ffffff;
@@ -1132,7 +1107,6 @@ body {
     border-radius: 10px;
 }
 
-/* Shared Excel-style Table */
 .excel-table.table {
     width: max-content;
     min-width: 100%;
@@ -1204,7 +1178,6 @@ body {
     background: #e9eef5 !important;
 }
 
-/* Sortable Headers */
 .sort-button {
     display: inline-flex;
     align-items: center;
@@ -1251,7 +1224,6 @@ body {
     color: #1e40af;
 }
 
-/* Document Status Circle Icons */
 .document-status {
     display: inline-flex;
     align-items: center;
@@ -1268,6 +1240,65 @@ body {
 .document-rejected { background: #fee2e2; color: #dc2626; }
 .document-empty    { background: #f1f5f9; color: #94a3b8; }
 
+.document-status-btn {
+    position: relative;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.document-status-btn.is-checkable {
+    border: 1.5px solid transparent;
+}
+
+.document-status-btn.is-checkable.document-empty {
+    border-color: #cbd5e1;
+    background: #ffffff;
+}
+
+.document-status-btn.is-checkable:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 3px rgba(0, 82, 180, 0.14);
+}
+
+.document-status-btn.is-checkable.document-empty:hover {
+    border-color: var(--brand-blue, #0052B4);
+    color: var(--brand-blue, #0052B4);
+}
+
+.document-status-btn.is-checkable.document-verified:hover {
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+}
+
+.document-status-btn.has-file:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 3px rgba(0, 82, 180, 0.16);
+}
+
+.document-status-btn.is-loading {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.document-status-btn .doc-file-dot {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2563eb;
+    border: 1.5px solid #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+}
+
+.dot-file-indicator {
+    background: #2563eb;
+    box-shadow: 0 0 0 2px #dbeafe;
+}
+
 .document-status-cell {
     text-align: center;
     vertical-align: middle;
@@ -1277,7 +1308,6 @@ body {
     margin: auto;
 }
 
-/* Status Badges */
 .status-badge {
     display: inline-flex;
     align-items: center;
@@ -1297,7 +1327,6 @@ body {
 .status-rejected { background: #fee2e2; color: #991b1b; }
 .status-empty    { background: #f1f5f9; color: #64748b; }
 
-/* Compliance Bar Cell */
 .compliance-cell {
     display: flex;
     align-items: center;
@@ -1323,7 +1352,6 @@ body {
     border-radius: 10px;
 }
 
-/* Three-Dots Action Button & Menu */
 .detail-button {
     display: inline-flex;
     align-items: center;
@@ -1384,7 +1412,6 @@ body {
     white-space: normal !important;
 }
 
-/* Legend & Pagination */
 .monitoring-legend {
     display: flex;
     align-items: center;
@@ -1482,11 +1509,6 @@ body {
     border-color: #1e3a8a;
     color: #ffffff;
 }
-
-
-/* ==========================================================================
-   05. AUTH / LOGIN PAGE (body.auth-login-page)
-   ========================================================================== */
 
 body.auth-login-page {
     --login-blue: #0084ff;
@@ -1760,6 +1782,142 @@ body.auth-login-page * {
     border-color: rgba(255, 255, 255, 0.28);
 }
 
+.auth-login-page .otp-shield-badge {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 12px auto;
+    border-radius: 12px;
+    background: rgba(0, 132, 255, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.auth-login-page .otp-email-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #e2e8f0;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.auth-login-page .otp-email-pill i {
+    color: #38bdf8;
+}
+
+.auth-login-page .otp-digit-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    margin: 6px 0 14px 0;
+}
+
+.auth-login-page .otp-digit-input {
+    width: 100%;
+    height: 52px;
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth-login-page .otp-digit-input:focus {
+    border-color: var(--login-blue);
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 0 0 3px rgba(0, 132, 255, 0.24);
+}
+
+.auth-login-page .otp-digit-input.input-error {
+    border-color: #f87171;
+    box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.2);
+}
+
+.auth-login-page .otp-expiry-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 18px;
+}
+
+.auth-login-page .otp-expiry-row strong {
+    color: #e2e8f0;
+    font-variant-numeric: tabular-nums;
+}
+
+.auth-login-page .otp-expired-label {
+    color: #fca5a5;
+    font-weight: 500;
+}
+
+.auth-login-page .btn-sign-in {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.auth-login-page .otp-actions-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.auth-login-page .otp-link-btn {
+    background: transparent;
+    border: none;
+    padding: 4px 2px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #38bdf8;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+.auth-login-page .otp-link-btn:hover:not(:disabled) {
+    color: #7dd3fc;
+}
+
+.auth-login-page .otp-link-btn:disabled {
+    color: #64748b;
+    cursor: not-allowed;
+    opacity: 0.75;
+}
+
+.auth-login-page .otp-link-btn.otp-link-muted {
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.auth-login-page .otp-link-btn.otp-link-muted:hover {
+    color: #ffffff;
+}
+
 @media (max-width: 480px) {
     body.auth-login-page {
         padding: 16px;
@@ -1769,12 +1927,16 @@ body.auth-login-page * {
         padding: 28px 22px;
         border-radius: 14px;
     }
+
+    .auth-login-page .otp-digit-grid {
+        gap: 6px;
+    }
+
+    .auth-login-page .otp-digit-input {
+        height: 46px;
+        font-size: 19px;
+    }
 }
-
-
-/* ==========================================================================
-   06. DASHBOARD: TABS, INCOMPLETE & STATISTICS
-   ========================================================================== */
 
 .dashboard-wrapper {
     font-size: 0.875rem;
@@ -1838,7 +2000,6 @@ body.auth-login-page * {
     padding: 20px;
 }
 
-/* Incomplete Tab Links */
 .incomplete-code-link {
     color: var(--brand-blue, #0052B4);
     text-decoration: none;
@@ -1887,7 +2048,6 @@ body.auth-login-page * {
     border-bottom: none;
 }
 
-/* Statistics Tab */
 .statistics-card {
     background: #ffffff;
     border: 1px solid #e2e8f0;
@@ -2099,11 +2259,6 @@ body.auth-login-page * {
     }
 }
 
-
-/* ==========================================================================
-   07. DASHBOARD: MONITORING TAB (#monitoringTable)
-   ========================================================================== */
-
 .freeze-controls {
     display: flex;
     align-items: center;
@@ -2230,11 +2385,6 @@ body.auth-login-page * {
     .monitoring-pagination { align-items: flex-start; flex-direction: column; }
 }
 
-
-/* ==========================================================================
-   08. PROJECTS: LIST (INDEX)
-   ========================================================================== */
-
 .pi-wrapper {
     font-size: 12px;
     line-height: 1.5;
@@ -2245,7 +2395,7 @@ body.auth-login-page * {
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
-    overflow: hidden;
+    overflow: visible;
     box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
 }
 
@@ -2257,6 +2407,7 @@ body.auth-login-page * {
     gap: 10px;
     padding: 12px 16px;
     border-bottom: 1px solid #e2e8f0;
+    border-radius: 12px 12px 0 0;
     background: #ffffff;
 }
 
@@ -2413,12 +2564,224 @@ body.auth-login-page * {
 }
 
 .pi-popover-menu {
-    width: 280px;
+    width: 320px;
+    max-width: calc(100vw - 32px);
     padding: 14px;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
     box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
     font-size: 12px;
+    z-index: 1050;
+}
+
+.bcomp-filter-btn {
+    position: relative;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid #dbe3ed;
+    background: #ffffff;
+    color: #334155;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.bcomp-filter-btn i {
+    font-size: 13px;
+    color: #64748b;
+    transition: color 0.15s ease;
+}
+
+.bcomp-filter-btn:hover {
+    background: #f8fafc;
+    color: var(--brand-blue, #0052B4);
+    border-color: #cbd5e1;
+}
+
+.bcomp-filter-btn:hover i {
+    color: var(--brand-blue, #0052B4);
+}
+
+.bcomp-filter-btn.has-active {
+    border-color: #93c5fd;
+    background: #eff6ff;
+    color: var(--brand-blue, #0052B4);
+}
+
+.bcomp-filter-btn.has-active i {
+    color: var(--brand-blue, #0052B4);
+}
+
+.bcomp-filter-count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--brand-blue, #0052B4);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bcomp-filter-count.is-zero {
+    background: #e2e8f0;
+    color: #64748b;
+}
+
+.bcomp-filter-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.bcomp-filter-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.bcomp-filter-reset-link {
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: #64748b;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.bcomp-filter-reset-link:hover {
+    color: #dc2626;
+    text-decoration: underline;
+}
+
+.bcomp-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.bcomp-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.bcomp-filter-field.is-full {
+    grid-column: 1 / -1;
+}
+
+.bcomp-filter-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    margin: 0;
+}
+
+.bcomp-filter-panel-select {
+    width: 100%;
+    height: 32px;
+    padding: 0 26px 0 9px;
+    font-size: 11.5px;
+    color: #1e293b;
+    background-color: #ffffff;
+    border: 1px solid #dbe3ed;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.bcomp-filter-panel-select:focus {
+    border-color: var(--brand-blue, #0052B4);
+    box-shadow: 0 0 0 3px rgba(0, 82, 180, 0.10);
+}
+
+.bcomp-filter-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.bcomp-active-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pi-filter-chip-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #3b82f6;
+    text-decoration: none;
+    border: none;
+    background: transparent;
+    padding: 0;
+    line-height: 1;
+    font-size: 12px;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.pi-filter-chip-remove:hover {
+    color: #1e40af;
+}
+
+.lt-header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.lt-active-chips-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-bottom: 10px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+@media (max-width: 576px) {
+    .bcomp-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .lt-header-actions {
+        width: 100%;
+    }
+
+    .lt-header-actions .pi-search-box {
+        flex: 1 1 auto;
+        width: auto;
+    }
 }
 
 .pi-columns-menu {
@@ -2563,18 +2926,14 @@ body.auth-login-page * {
     gap: 12px;
     padding: 12px 16px;
     border-top: 1px solid #e2e8f0;
+    border-radius: 0 0 12px 12px;
     background: #ffffff;
 }
 
-
-/* ==========================================================================
-   09. PROJECTS: DETAIL (SHOW)
-   ========================================================================== */
-
 .ps-wrapper {
-    max-width: 1020px;
+    max-width: 1120px;
     margin: 0 auto;
-    font-size: 12px;
+    font-size: 13.5px;
     line-height: 1.5;
     color: #334155;
 }
@@ -2584,21 +2943,21 @@ body.auth-login-page * {
     border: 1px solid #e2e8f0;
     border-radius: 14px;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-    margin-bottom: 18px;
+    margin-bottom: 20px;
     overflow: hidden;
 }
 
 .ps-hero-top {
-    padding: 18px 22px;
+    padding: 22px 24px;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 16px;
+    gap: 18px;
 }
 
 .ps-project-title {
-    font-size: 17px;
+    font-size: 20px;
     font-weight: 700;
     letter-spacing: -0.015em;
     color: #0f172a;
@@ -2610,42 +2969,42 @@ body.auth-login-page * {
     display: inline-flex;
     align-items: center;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--brand-blue, #0052B4);
     background: #eff6ff;
-    padding: 2px 8px;
+    padding: 3px 10px;
     border-radius: 6px;
 }
 
 .ps-group-tag {
     display: inline-flex;
     align-items: center;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: #475569;
     background: #f1f5f9;
-    padding: 2px 9px;
+    padding: 3px 10px;
     border-radius: 999px;
 }
 
 .ps-ring-box {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
 }
 
 .ps-ring-svg {
-    width: 50px;
-    height: 50px;
+    width: 56px;
+    height: 56px;
     transform: rotate(-90deg);
     flex-shrink: 0;
 }
 
 .ps-ring-label {
     position: relative;
-    width: 50px;
-    height: 50px;
+    width: 56px;
+    height: 56px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2653,7 +3012,7 @@ body.auth-login-page * {
 
 .ps-ring-pct {
     position: absolute;
-    font-size: 11.5px;
+    font-size: 13px;
     font-weight: 700;
     color: #0f172a;
 }
@@ -2661,13 +3020,13 @@ body.auth-login-page * {
 .ps-hero-meta {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-top: 1px solid #f1f5f9;
-    background: #fafbfd;
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
 }
 
 .ps-hero-meta-item {
-    padding: 11px 22px;
-    border-right: 1px solid #f1f5f9;
+    padding: 14px 24px;
+    border-right: 1px solid #e2e8f0;
 }
 
 .ps-hero-meta-item:last-child {
@@ -2675,18 +3034,18 @@ body.auth-login-page * {
 }
 
 .ps-meta-key {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #94a3b8;
-    margin-bottom: 2px;
+    color: #64748b;
+    margin-bottom: 4px;
 }
 
 .ps-meta-val {
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 600;
-    color: #1e293b;
+    color: #0f172a;
 }
 
 .ps-docs-card {
@@ -2703,8 +3062,8 @@ body.auth-login-page * {
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    padding: 14px 20px;
-    border-bottom: 1px solid #f1f5f9;
+    padding: 16px 24px;
+    border-bottom: 1px solid #e2e8f0;
 }
 
 .ps-period-pills {
@@ -2719,8 +3078,8 @@ body.auth-login-page * {
 .ps-period-pills .nav-link {
     border: none;
     border-radius: 7px;
-    padding: 5px 12px;
-    font-size: 11.5px;
+    padding: 6px 14px;
+    font-size: 12.5px;
     font-weight: 600;
     color: #64748b;
     background: transparent;
@@ -2737,45 +3096,80 @@ body.auth-login-page * {
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
-.ps-period-subbar {
+.ps-period-summary {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.ps-period-summary-head {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
-    padding: 11px 20px;
-    background: #fafbfd;
-    border-bottom: 1px solid #f1f5f9;
-    font-size: 11.5px;
-    color: #64748b;
+    gap: 12px;
+    padding: 13px 24px;
+    border-bottom: 1px solid #e2e8f0;
 }
 
-.ps-period-subbar strong {
-    color: #1e293b;
+.ps-period-heading {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.ps-period-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: #ffffff;
+}
+
+.ps-period-meta-item {
+    padding: 12px 24px;
+    border-right: 1px solid #f1f5f9;
+}
+
+.ps-period-meta-item:last-child {
+    border-right: none;
+}
+
+.ps-period-meta-label {
+    font-size: 11px;
     font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    margin-bottom: 3px;
+}
+
+.ps-period-meta-val {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0f172a;
 }
 
 .ps-status-pill-active {
     background: #ecfdf5;
     color: #047857;
-    font-size: 10.5px;
+    border: 1px solid #a7f3d0;
+    font-size: 11.5px;
     font-weight: 600;
-    padding: 2px 8px;
+    padding: 2px 10px;
     border-radius: 999px;
 }
 
 .ps-status-pill-inactive {
     background: #f1f5f9;
-    color: #64748b;
-    font-size: 10.5px;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    font-size: 11.5px;
     font-weight: 600;
-    padding: 2px 8px;
+    padding: 2px 10px;
     border-radius: 999px;
 }
 
 .ps-progress {
-    width: 88px;
-    height: 5px;
+    width: 110px;
+    height: 6px;
     background: #e2e8f0;
     border-radius: 999px;
     overflow: hidden;
@@ -2788,7 +3182,7 @@ body.auth-login-page * {
 }
 
 .ps-add-period-panel {
-    padding: 16px 20px;
+    padding: 18px 24px;
     background: #f8fafc;
     border-bottom: 1px solid #e2e8f0;
 }
@@ -2803,17 +3197,17 @@ body.auth-login-page * {
     margin: 0;
     border-collapse: collapse;
     color: #334155;
-    font-size: 12px;
+    font-size: 13.5px;
 }
 
 .ps-clean-table.table thead th {
-    background: #ffffff !important;
-    color: #94a3b8 !important;
-    font-size: 10.5px;
+    background: #f8fafc !important;
+    color: #64748b !important;
+    font-size: 11.5px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    padding: 10px 14px;
+    letter-spacing: 0.04em;
+    padding: 12px 16px;
     border-bottom: 1px solid #e2e8f0;
     border-right: none;
     white-space: nowrap;
@@ -2821,21 +3215,21 @@ body.auth-login-page * {
 
 .ps-clean-table.table thead th:first-child,
 .ps-clean-table.table tbody td:first-child {
-    padding-left: 20px;
+    padding-left: 24px;
 }
 
 .ps-clean-table.table thead th:last-child,
 .ps-clean-table.table tbody td:last-child {
-    padding-right: 20px;
+    padding-right: 24px;
 }
 
 .ps-clean-table.table tbody td {
-    padding: 11px 14px;
+    padding: 13px 16px;
     border-bottom: 1px solid #f1f5f9;
     border-right: none;
     background: #ffffff;
     vertical-align: middle;
-    font-size: 12px;
+    font-size: 13.5px;
     transition: background-color 0.12s ease;
 }
 
@@ -2848,13 +3242,13 @@ body.auth-login-page * {
 }
 
 .ps-doc-icon-chip {
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     border-radius: 8px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
+    font-size: 15px;
     flex-shrink: 0;
 }
 
@@ -2866,11 +3260,11 @@ body.auth-login-page * {
 .ps-unit-pill {
     display: inline-block;
     background: #f8fafc;
-    color: #64748b;
+    color: #475569;
     border: 1px solid #e2e8f0;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
-    padding: 1px 6px;
+    padding: 2px 7px;
     border-radius: 4px;
     letter-spacing: 0.02em;
 }
@@ -2880,11 +3274,12 @@ body.auth-login-page * {
     border: none;
     padding: 0;
     color: #0f172a;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     text-align: left;
+    text-decoration: none;
     cursor: pointer;
-    max-width: 240px;
+    max-width: 260px;
     display: inline-block;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2898,13 +3293,51 @@ body.auth-login-page * {
     text-decoration: underline;
 }
 
+.ps-checklist-btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1.75px solid #CBD5E1;
+    background: #ffffff;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.ps-checklist-btn:hover {
+    border-color: var(--brand-blue, #0052B4);
+    box-shadow: 0 0 0 3px rgba(0, 82, 180, 0.12);
+}
+
+.ps-checklist-btn.is-checked {
+    background: #10B981;
+    border-color: #10B981;
+    color: #ffffff;
+}
+
+.ps-checklist-btn.is-checked:hover {
+    background: #059669;
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+.ps-checklist-btn:active {
+    transform: scale(0.93);
+}
+
 .ps-doc-badge {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    padding: 3px 9px;
+    padding: 4px 11px;
     border-radius: 999px;
     white-space: nowrap;
 }
@@ -2984,19 +3417,24 @@ body.auth-login-page * {
 }
 
 @media (max-width: 768px) {
-    .ps-hero-meta {
+    .ps-hero-meta,
+    .ps-period-meta-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .ps-hero-meta-item {
+    .ps-hero-meta-item,
+    .ps-period-meta-item {
         border-bottom: 1px solid #f1f5f9;
+        padding: 12px 16px;
+    }
+
+    .ps-hero-top,
+    .ps-docs-topbar,
+    .ps-period-summary-head {
+        padding-left: 16px;
+        padding-right: 16px;
     }
 }
-
-
-/* ==========================================================================
-   10. PROJECTS: CREATE & EDIT
-   ========================================================================== */
 
 .cp-wrapper,
 .edit-project-wrapper {
@@ -3284,11 +3722,6 @@ body.auth-login-page * {
 .ep-doc-rejected { background: #FEE2E2; color: #991B1B; }
 .ep-doc-empty    { background: #F1F5F9; color: #64748B; }
 
-
-/* ==========================================================================
-   11. PROJECTS: LEAD TIME (.lt-wrapper)
-   ========================================================================== */
-
 .lt-wrapper {
     font-size: 12px;
     line-height: 1.5;
@@ -3414,7 +3847,6 @@ body.auth-login-page * {
     font-weight: 700;
 }
 
-/* Per-document subtle themes for Lead Time stat cards */
 .lt-kpi-rr { background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%); border-color: #dbeafe; border-top: 3px solid #2563eb; }
 .lt-kpi-rr::before { background: radial-gradient(circle, rgba(37, 99, 235, 0.12) 0%, rgba(37, 99, 235, 0) 70%); }
 .lt-kpi-rr .lt-kpi-icon { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
@@ -3730,11 +4162,6 @@ body.auth-login-page * {
     }
 }
 
-
-/* ==========================================================================
-   12. PROJECTS: ACTIVITY LOG (.al-wrapper)
-   ========================================================================== */
-
 .al-wrapper {
     font-size: 12px;
     line-height: 1.5;
@@ -3804,11 +4231,6 @@ body.auth-login-page * {
 .al-badge-delete { background: #FEE2E2; color: #991B1B; }
 .al-badge-upload { background: #CCFBF1; color: #0F766E; }
 .al-badge-verify { background: #FEF3C7; color: #92400E; }
-
-
-/* ==========================================================================
-   13. DOCUMENT VERIFICATION QUEUE (.vf-wrapper)
-   ========================================================================== */
 
 .vf-wrapper {
     font-size: 12px;
@@ -3906,7 +4328,6 @@ body.auth-login-page * {
     font-variant-numeric: tabular-nums;
 }
 
-/* Pending Card (Warm Amber) */
 .vf-kpi-pending {
     background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%);
     border-color: #fde68a;
@@ -3922,7 +4343,6 @@ body.auth-login-page * {
 .vf-kpi-pending .vf-kpi-pct   { background: rgba(245, 158, 11, 0.12); color: #b45309; }
 .vf-kpi-pending.active        { border-color: #f59e0b; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22), 0 8px 20px rgba(245, 158, 11, 0.12); }
 
-/* Verified Card (Soft Emerald) */
 .vf-kpi-verified {
     background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%);
     border-color: #a7f3d0;
@@ -3938,7 +4358,6 @@ body.auth-login-page * {
 .vf-kpi-verified .vf-kpi-pct   { background: rgba(16, 185, 129, 0.12); color: #047857; }
 .vf-kpi-verified.active        { border-color: #10b981; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22), 0 8px 20px rgba(16, 185, 129, 0.12); }
 
-/* Rejected Card (Soft Rose) */
 .vf-kpi-rejected {
     background: linear-gradient(135deg, #ffffff 0%, #fff5f5 100%);
     border-color: #fecaca;

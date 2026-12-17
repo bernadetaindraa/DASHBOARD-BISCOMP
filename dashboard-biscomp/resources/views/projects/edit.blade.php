@@ -36,7 +36,8 @@
     if (!$periods->contains('id', $selectedPeriodId)) {
         $selectedPeriodId = (int) ($periods->last()?->id ?? 0);
     }
-    $canDelete = in_array(auth()->user()?->role?->code, ['ADMIN', 'UI']);
+    $canToggleStatus = in_array(auth()->user()?->role?->code, ['ADMIN', 'UI'], true);
+    $canDeleteProject = in_array(auth()->user()?->role?->code, ['ADMIN', 'Auditor'], true);
 @endphp
 
 <div class="edit-project-wrapper">
@@ -511,19 +512,19 @@
                 </div>
             </div>
 
-            @if($canDelete && $periods->isNotEmpty())
+            @if($canToggleStatus && $periods->isNotEmpty())
                 @php
                     $latestEditPeriod = $periods->last();
                     $isLatestEditActive = strtolower(trim((string) ($latestEditPeriod->status ?? 'active'))) === 'active';
                 @endphp
-                <div class="ep-card p-3">
+                <div class="ep-card p-3 mb-3">
                     <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                         <div>
                             <h6 class="fw-bold mb-0" style="color: var(--brand-navy); font-size: 13.5px;">
                                 <i class="bi bi-toggle-on me-1 text-primary"></i> {{ __('Project Status') }}
                             </h6>
                             <div class="text-secondary mt-1" style="font-size: 11px;">
-                                {{ __('Projects cannot be deleted. Change status to Active or Inactive instead.') }}
+                                {{ __('Switch project status between Active and Inactive.') }}
                             </div>
                         </div>
                         <button type="button"
@@ -542,6 +543,35 @@
                                 data-confirm-btn-icon="{{ $isLatestEditActive ? 'bi-pause-circle' : 'bi-play-circle' }}">
                             <i class="bi {{ $isLatestEditActive ? 'bi-pause-circle' : 'bi-play-circle' }}"></i>
                             {{ $isLatestEditActive ? __('Set Inactive') : __('Set Active') }}
+                        </button>
+                    </div>
+                </div>
+            @endif
+
+            @if($canDeleteProject)
+                <div class="ep-card p-3" style="border-color: #FECACA;">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <div>
+                            <h6 class="fw-bold mb-0 text-danger" style="font-size: 13.5px;">
+                                <i class="bi bi-trash3 me-1"></i> {{ __('Delete Project') }}
+                            </h6>
+                            <div class="text-secondary mt-1" style="font-size: 11px;">
+                                {{ __('Permanently delete this project along with all its periods and documents.') }}
+                            </div>
+                        </div>
+                        <button type="button"
+                                class="btn btn-sm btn-danger flex-shrink-0 js-confirm-action"
+                                data-confirm-url="{{ route('projects.destroy', $project) }}"
+                                data-confirm-method="DELETE"
+                                data-confirm-title="{{ __('Delete Project') }}"
+                                data-confirm-icon="bi-trash3 text-danger"
+                                data-confirm-message="{{ __('Are you sure you want to permanently delete this project along with all its periods and documents? This action cannot be undone.') }}"
+                                data-confirm-subject="{{ $project->project_code }}"
+                                data-confirm-subtext="{{ $project->customer_name }}"
+                                data-confirm-btn-text="{{ __('Delete Project') }}"
+                                data-confirm-btn-class="btn-danger"
+                                data-confirm-btn-icon="bi-trash3">
+                            <i class="bi bi-trash3"></i> {{ __('Delete') }}
                         </button>
                     </div>
                 </div>

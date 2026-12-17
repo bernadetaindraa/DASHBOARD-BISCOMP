@@ -58,7 +58,7 @@
                                 <span>{{ __('Lead Time') }}</span>
                             </a>
                         </li>
-                        @if(in_array(auth()->user()?->role?->code, ['ADMIN', 'UI']))
+                        @if(in_array(auth()->user()?->role?->code, ['ADMIN', 'UI', 'Auditor']))
                             <li>
                                 <a class="dropdown-item {{ request()->routeIs('verifications.*') ? 'active' : '' }}"
                                    href="{{ route('verifications.index') }}">
@@ -106,7 +106,6 @@
                 $activeLocale = app()->getLocale();
             @endphp
 
-            {{-- LANGUAGE SWITCHER (DI NAVBAR, TANPA BACKGROUND) --}}
             <div class="dropdown">
                 <button type="button"
                         class="nav-lang-btn"
@@ -143,7 +142,6 @@
                 </ul>
             </div>
 
-            {{-- NOTIFICATION (TANPA BACKGROUND) --}}
             <div class="dropdown">
                 <button type="button"
                         class="nav-icon-btn"

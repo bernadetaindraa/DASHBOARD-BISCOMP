@@ -1,4 +1,3 @@
-<!-- Bootstrap JS Bundle -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
@@ -18,7 +17,6 @@
     };
 </script>
 
-<!-- Unified Layout Script -->
 <script src="{{ asset('js/bcomp.js') }}?v={{ file_exists(public_path('js/bcomp.js')) ? filemtime(public_path('js/bcomp.js')) : '1' }}"></script>
 
 @stack('scripts')

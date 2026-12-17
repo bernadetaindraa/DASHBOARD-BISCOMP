@@ -15,13 +15,13 @@
 @section('header-actions')
     <div class="d-flex flex-wrap align-items-center gap-2">
         @if(in_array(auth()->user()?->role?->code, ['ADMIN', 'UI'], true))
-            <button type="button"
-                    class="btn btn-success btn-sm"
-                    data-bs-toggle="modal"
-                    data-bs-target="#annualReportExportModal">
+            <a href="{{ route('reports.annual.export', request()->only(['year', 'group'])) }}"
+               target="_blank"
+               rel="noopener"
+               class="btn btn-success btn-sm">
                 <i class="bi bi-file-earmark-spreadsheet"></i>
                 <span>{{ __('Annual Report') }}</span>
-            </button>
+            </a>
         @endif
 
         @if($permissions['create'] ?? false)
@@ -67,12 +67,70 @@
 <div class="pi-wrapper">
     <div class="pi-card">
 
-        {{-- TOOLBAR (LEFT SEARCH + RIGHT AUTO-SUBMIT FILTERS & COLUMN TOGGLE) --}}
+        @php
+            $piActiveChips = [];
+            $piQueryBase = request()->except(['page']);
+
+            if (request()->filled('year')) {
+                $piActiveChips[] = [
+                    'label' => __('Year') . ': ' . request('year'),
+                    'remove_url' => route('projects.index', collect($piQueryBase)->except('year')->all()),
+                ];
+            }
+            if (request()->filled('group')) {
+                $piActiveChips[] = [
+                    'label' => __('Group') . ': ' . request('group'),
+                    'remove_url' => route('projects.index', collect($piQueryBase)->except('group')->all()),
+                ];
+            }
+            if (request()->filled('ams_user_id')) {
+                $amsLabel = request('ams_user_id') === 'unassigned'
+                    ? __('Unassigned')
+                    : ($amsUsers->firstWhere('id', (int) request('ams_user_id'))?->name ?? request('ams_user_id'));
+                $piActiveChips[] = [
+                    'label' => __('AMS') . ': ' . $amsLabel,
+                    'remove_url' => route('projects.index', collect($piQueryBase)->except('ams_user_id')->all()),
+                ];
+            }
+            if (request()->filled('status')) {
+                $statusLabel = request('status') === 'active' ? __('Active') : __('Inactive');
+                $piActiveChips[] = [
+                    'label' => __('Status') . ': ' . $statusLabel,
+                    'remove_url' => route('projects.index', collect($piQueryBase)->except('status')->all()),
+                ];
+            }
+            if (request()->filled('compliance')) {
+                $compLabel = request('compliance') === 'complete' ? __('Complete') : __('Incomplete');
+                $piActiveChips[] = [
+                    'label' => __('Compliance') . ': ' . $compLabel,
+                    'remove_url' => route('projects.index', collect($piQueryBase)->except('compliance')->all()),
+                ];
+            }
+        @endphp
+
         <form method="GET" action="{{ route('projects.index') }}" id="projectSearchForm" class="pi-toolbar">
             <input type="hidden" name="per_page" value="{{ request('per_page', $perPage ?? 15) }}" id="projectSearchPerPage">
 
             <div class="pi-toolbar-left">
-                {{-- SEARCH --}}
+                @if(count($piActiveChips) > 0)
+                    <div class="bcomp-active-chips">
+                        @foreach($piActiveChips as $chip)
+                            <span class="pi-filter-chip">
+                                <span>{{ $chip['label'] }}</span>
+                                <a href="{{ $chip['remove_url'] }}" class="pi-filter-chip-remove" title="{{ __('Reset') }}" aria-label="{{ __('Reset') }}">
+                                    <i class="bi bi-x"></i>
+                                </a>
+                            </span>
+                        @endforeach
+                        <a href="{{ route('projects.index', array_filter(['per_page' => request('per_page', $perPage ?? 15), 'search' => request('search')])) }}"
+                           class="bcomp-filter-reset-link ms-1">
+                            {{ __('Reset') }}
+                        </a>
+                    </div>
+                @endif
+            </div>
+
+            <div class="pi-toolbar-right flex-wrap justify-content-end">
                 <div class="pi-search-box">
                     <i class="bi bi-search"></i>
                     <input type="text"
@@ -82,59 +140,96 @@
                            autocomplete="off"
                            placeholder="{{ __('Search') }}...">
                 </div>
-            </div>
 
-            <div class="pi-toolbar-right flex-wrap justify-content-end">
-                @if(($activeFilterCount ?? 0) > 0 || request()->filled('search'))
-                    <a href="{{ route('projects.index', ['per_page' => request('per_page', $perPage ?? 15)]) }}"
-                       class="btn btn-sm lt-reset-btn">
-                        <i class="bi bi-arrow-counterclockwise"></i> {{ __('Reset') }}
-                    </a>
-                @endif
+                <div class="dropdown">
+                    <button type="button"
+                            class="bcomp-filter-btn {{ ($activeFilterCount ?? 0) > 0 ? 'has-active' : '' }}"
+                            data-bs-toggle="dropdown"
+                            data-bs-auto-close="outside"
+                            aria-expanded="false"
+                            title="{{ __('Filter Projects') }}">
+                        <i class="bi {{ ($activeFilterCount ?? 0) > 0 ? 'bi-funnel-fill' : 'bi-funnel' }}"></i>
+                        <span>{{ __('Filter') }}</span>
+                        <span class="bcomp-filter-count {{ ($activeFilterCount ?? 0) === 0 ? 'is-zero' : '' }}">
+                            {{ $activeFilterCount ?? 0 }}
+                        </span>
+                    </button>
 
-                <select name="year" class="form-select form-select-sm pi-filter-select" aria-label="{{ __('Year') }}" onchange="this.form.submit()">
-                    <option value="">{{ __('All Years') }}</option>
-                    @foreach($years as $year)
-                        <option value="{{ $year }}" {{ (string) request('year') === (string) $year ? 'selected' : '' }}>
-                            {{ $year }}
-                        </option>
-                    @endforeach
-                </select>
+                    <div class="dropdown-menu dropdown-menu-end pi-popover-menu mt-2">
+                        <div class="bcomp-filter-header">
+                            <span class="bcomp-filter-title">
+                                <i class="bi bi-funnel text-primary"></i>
+                                {{ __('Filter Projects') }}
+                            </span>
+                            @if(($activeFilterCount ?? 0) > 0 || request()->filled('search'))
+                                <a href="{{ route('projects.index', ['per_page' => request('per_page', $perPage ?? 15)]) }}"
+                                   class="bcomp-filter-reset-link">
+                                    {{ __('Reset') }}
+                                </a>
+                            @endif
+                        </div>
 
-                <select name="group" class="form-select form-select-sm pi-filter-select" aria-label="{{ __('Group') }}" onchange="this.form.submit()">
-                    <option value="">{{ __('All Groups') }}</option>
-                    @foreach($groups as $grp)
-                        <option value="{{ $grp }}" {{ request('group') === $grp ? 'selected' : '' }}>
-                            {{ $grp }}
-                        </option>
-                    @endforeach
-                </select>
+                        <div class="bcomp-filter-grid">
+                            <div class="bcomp-filter-field">
+                                <label for="piFilterYear" class="bcomp-filter-label">{{ __('Year') }}</label>
+                                <select id="piFilterYear" name="year" class="form-select form-select-sm bcomp-filter-panel-select" onchange="this.form.submit()">
+                                    <option value="">{{ __('All Years') }}</option>
+                                    @foreach($years as $year)
+                                        <option value="{{ $year }}" {{ (string) request('year') === (string) $year ? 'selected' : '' }}>
+                                            {{ $year }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
 
-                <select name="ams_user_id" class="form-select form-select-sm pi-filter-select" aria-label="{{ __('AMS') }}" onchange="this.form.submit()">
-                    <option value="">{{ __('All AMS') }}</option>
-                    @foreach($amsUsers as $ams)
-                        <option value="{{ $ams->id }}" {{ (string) request('ams_user_id') === (string) $ams->id ? 'selected' : '' }}>
-                            {{ $ams->name }}
-                        </option>
-                    @endforeach
-                    <option value="unassigned" {{ request('ams_user_id') === 'unassigned' ? 'selected' : '' }}>
-                        {{ __('Unassigned') }}
-                    </option>
-                </select>
+                            <div class="bcomp-filter-field">
+                                <label for="piFilterGroup" class="bcomp-filter-label">{{ __('Group') }}</label>
+                                <select id="piFilterGroup" name="group" class="form-select form-select-sm bcomp-filter-panel-select" onchange="this.form.submit()">
+                                    <option value="">{{ __('All Groups') }}</option>
+                                    @foreach($groups as $grp)
+                                        <option value="{{ $grp }}" {{ request('group') === $grp ? 'selected' : '' }}>
+                                            {{ $grp }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
 
-                <select name="status" class="form-select form-select-sm pi-filter-select" aria-label="{{ __('Project Status') }}" onchange="this.form.submit()">
-                    <option value="">{{ __('All Status') }}</option>
-                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
-                    <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
-                </select>
+                            <div class="bcomp-filter-field">
+                                <label for="piFilterStatus" class="bcomp-filter-label">{{ __('Project Status') }}</label>
+                                <select id="piFilterStatus" name="status" class="form-select form-select-sm bcomp-filter-panel-select" onchange="this.form.submit()">
+                                    <option value="">{{ __('All Status') }}</option>
+                                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
+                                    <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
+                                </select>
+                            </div>
 
-                <select name="compliance" class="form-select form-select-sm pi-filter-select" aria-label="{{ __('Compliance Status') }}" onchange="this.form.submit()">
-                    <option value="">{{ __('Compliance') }}: {{ __('All') }}</option>
-                    <option value="complete" {{ request('compliance') === 'complete' ? 'selected' : '' }}>{{ __('Complete') }} (100%)</option>
-                    <option value="incomplete" {{ request('compliance') === 'incomplete' ? 'selected' : '' }}>{{ __('Incomplete') }} (&lt;100%)</option>
-                </select>
+                            <div class="bcomp-filter-field">
+                                <label for="piFilterCompliance" class="bcomp-filter-label">{{ __('Compliance') }}</label>
+                                <select id="piFilterCompliance" name="compliance" class="form-select form-select-sm bcomp-filter-panel-select" onchange="this.form.submit()">
+                                    <option value="">{{ __('All') }}</option>
+                                    <option value="complete" {{ request('compliance') === 'complete' ? 'selected' : '' }}>{{ __('Complete') }} (100%)</option>
+                                    <option value="incomplete" {{ request('compliance') === 'incomplete' ? 'selected' : '' }}>{{ __('Incomplete') }} (&lt;100%)</option>
+                                </select>
+                            </div>
 
-                {{-- COLUMN VISIBILITY TOGGLE BUTTON --}}
+                            <div class="bcomp-filter-field is-full">
+                                <label for="piFilterAms" class="bcomp-filter-label">{{ __('AMS') }}</label>
+                                <select id="piFilterAms" name="ams_user_id" class="form-select form-select-sm bcomp-filter-panel-select" onchange="this.form.submit()">
+                                    <option value="">{{ __('All AMS') }}</option>
+                                    @foreach($amsUsers as $ams)
+                                        <option value="{{ $ams->id }}" {{ (string) request('ams_user_id') === (string) $ams->id ? 'selected' : '' }}>
+                                            {{ $ams->name }}
+                                        </option>
+                                    @endforeach
+                                    <option value="unassigned" {{ request('ams_user_id') === 'unassigned' ? 'selected' : '' }}>
+                                        {{ __('Unassigned') }}
+                                    </option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="dropdown">
                     <button type="button"
                             class="pi-icon-trigger"
@@ -167,7 +262,6 @@
             </div>
         </form>
 
-        {{-- FREEZE COLUMNS & TABLE OPTIONS TOOLBAR --}}
         <div class="pi-freeze-bar">
             <div class="freeze-controls">
                 <span>{{ __('Freeze Panes:') }}</span>
@@ -196,7 +290,6 @@
             </div>
         </div>
 
-        {{-- TABLE (MONITORING FORMAT) --}}
         <div class="pi-table-wrapper" id="projectsTableWrapper">
             <table class="table excel-table align-middle" id="projectsIndexTable">
                 <thead>
@@ -338,6 +431,10 @@
                                 {{ $period->end_date ? \Carbon\Carbon::parse($period->end_date)->format('d M Y') : '-' }}
                             </td>
 
+                            @php
+                                $canChecklist = (bool) ($permissions['checklist_toggle'] ?? false);
+                                $canQuickVerify = (bool) ($permissions['verify'] ?? false);
+                            @endphp
                             @foreach($documentColumns as $docCode => $docLabel)
                                 @php
                                     $doc = $docsByCode->get($docCode);
@@ -348,33 +445,80 @@
                                         'rejected' => 1,
                                         default => 0,
                                     };
+                                    $evidence = $doc?->currentEvidence;
+                                    $hasFile = $evidence && (!empty($evidence->file_path) || !empty($evidence->external_url));
+                                    $previewUrl = ($project && $hasFile) ? route('projects.evidences.preview', [$project, $evidence]) : '';
+                                    $fileName = $evidence?->original_file_name
+                                        ?: ($evidence?->file_path ? basename($evidence->file_path) : ($evidence?->external_url ? 'External Link' : '-'));
+                                    $uploaderName = $evidence?->uploader?->name ?? '-';
+                                    $uploadedAt = $evidence?->uploaded_at ?? $evidence?->created_at;
+                                    $latestNote = $evidence?->verifications?->sortByDesc('id')->first()?->notes ?? '';
+
+                                    [$statusClass, $statusIcon, $statusLabel] = match ($status) {
+                                        'verified' => ['document-verified', 'bi-check-lg', __('Verified')],
+                                        'pending' => ['document-pending', 'bi-hourglass-split', __('Pending')],
+                                        'rejected' => ['document-rejected', 'bi-x-lg', __('Rejected')],
+                                        default => ['document-empty', 'bi-dash', __('Not Uploaded')],
+                                    };
                                 @endphp
                                 <td class="col-doc-{{ $docCode }} text-center" data-sort-value="{{ $statusOrder }}">
-                                    @if($status === 'verified')
-                                        <span class="document-status document-verified" title="{{ __('Verified') }}">
-                                            <i class="bi bi-check-lg"></i>
-                                        </span>
-                                    @elseif($status === 'pending')
-                                        <span class="document-status document-pending" title="{{ __('Pending') }}">
-                                            <i class="bi bi-hourglass-split"></i>
-                                        </span>
-                                    @elseif($status === 'rejected')
-                                        <span class="document-status document-rejected" title="{{ __('Rejected') }}">
-                                            <i class="bi bi-x-lg"></i>
-                                        </span>
+                                    @if($hasFile && $project && $doc)
+                                        @if($canQuickVerify)
+                                            <button type="button"
+                                                    class="document-status document-status-btn {{ $statusClass }} has-file js-pi-review-doc"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#piQuickReviewModal"
+                                                    data-verify-url="{{ route('projects.documents.verify', [$project, $doc]) }}"
+                                                    data-project-code="{{ $project->project_code }}"
+                                                    data-customer-name="{{ $project->customer_name }}"
+                                                    data-period-label="P{{ $period->period_number }}"
+                                                    data-doc-name="{{ $doc->documentType?->name ?? $docLabel }}"
+                                                    data-doc-unit="{{ $doc->documentType?->responsible_unit_code ?? '-' }}"
+                                                    data-status="{{ $status }}"
+                                                    data-status-label="{{ $statusLabel }}"
+                                                    data-file-name="{{ $fileName }}"
+                                                    data-uploader="{{ $uploaderName }}"
+                                                    data-uploaded-at="{{ $uploadedAt ? $uploadedAt->format('d M Y, H:i') : '-' }}"
+                                                    data-preview-url="{{ $previewUrl }}"
+                                                    data-latest-note="{{ $latestNote }}"
+                                                    title="{{ $statusLabel }} — {{ __('Click to verify or reject file') }}">
+                                                <i class="bi {{ $statusIcon }}"></i>
+                                                <span class="doc-file-dot" aria-hidden="true"></span>
+                                            </button>
+                                        @else
+                                            <a href="{{ $previewUrl }}"
+                                               target="_blank"
+                                               rel="noopener"
+                                               class="document-status document-status-btn {{ $statusClass }} has-file"
+                                               title="{{ $statusLabel }} — {{ $fileName }}">
+                                                <i class="bi {{ $statusIcon }}"></i>
+                                                <span class="doc-file-dot" aria-hidden="true"></span>
+                                            </a>
+                                        @endif
+                                    @elseif($canChecklist && $project && $doc)
+                                        @php $isCheckedDoc = $status === 'verified'; @endphp
+                                        <button type="button"
+                                                class="document-status document-status-btn {{ $isCheckedDoc ? 'document-verified' : 'document-empty' }} is-checkable js-pi-toggle-checklist"
+                                                data-url="{{ route('projects.documents.checklist', [$project, $doc]) }}"
+                                                data-checked="{{ $isCheckedDoc ? '1' : '0' }}"
+                                                data-period-id="{{ $period->id }}"
+                                                title="{{ $isCheckedDoc ? __('Uncheck verification') : __('Check to verify') }}"
+                                                aria-label="{{ $isCheckedDoc ? __('Uncheck verification') : __('Check to verify') }}">
+                                            <i class="bi {{ $isCheckedDoc ? 'bi-check-lg' : 'bi-dash' }}"></i>
+                                        </button>
                                     @else
-                                        <span class="document-status document-empty" title="{{ __('Not Uploaded') }}">
-                                            <i class="bi bi-dash"></i>
+                                        <span class="document-status {{ $statusClass }}" title="{{ $statusLabel }}">
+                                            <i class="bi {{ $statusIcon }}"></i>
                                         </span>
                                     @endif
                                 </td>
                             @endforeach
 
-                            <td class="col-compliance text-center" data-sort-value="{{ $percentage }}">
+                            <td class="col-compliance text-center" data-sort-value="{{ $percentage }}" data-period-compliance="{{ $period->id }}">
                                 <div class="compliance-cell">
-                                    <span>{{ $percentage }}%</span>
+                                    <span class="js-compliance-pct">{{ $percentage }}%</span>
                                     <div class="compliance-progress">
-                                        <div class="compliance-progress-bar" style="width: {{ $percentage }}%;"></div>
+                                        <div class="compliance-progress-bar js-compliance-bar" style="width: {{ $percentage }}%;"></div>
                                     </div>
                                 </div>
                             </td>
@@ -439,6 +583,29 @@
                                                     </button>
                                                 </li>
                                             @endif
+
+                                            @if($permissions['delete'] ?? false)
+                                                @if(!($permissions['edit'] ?? false))
+                                                    <li><hr class="dropdown-divider my-1"></li>
+                                                @endif
+                                                <li>
+                                                    <button type="button"
+                                                            class="dropdown-item text-danger js-confirm-action"
+                                                            data-confirm-url="{{ route('projects.destroy', $project) }}"
+                                                            data-confirm-method="DELETE"
+                                                            data-confirm-title="{{ __('Delete Project') }}"
+                                                            data-confirm-icon="bi-trash3 text-danger"
+                                                            data-confirm-message="{{ __('Are you sure you want to permanently delete this project along with all its periods and documents? This action cannot be undone.') }}"
+                                                            data-confirm-subject="{{ $project->project_code }}"
+                                                            data-confirm-subtext="{{ $project->customer_name }}"
+                                                            data-confirm-btn-text="{{ __('Delete Project') }}"
+                                                            data-confirm-btn-class="btn-danger"
+                                                            data-confirm-btn-icon="bi-trash3">
+                                                        <i class="bi bi-trash3 text-danger"></i>
+                                                        <span>{{ __('Delete') }}</span>
+                                                    </button>
+                                                </li>
+                                            @endif
                                         </ul>
                                     </div>
                                 @endif
@@ -461,16 +628,15 @@
             </table>
         </div>
 
-        {{-- LEGEND --}}
         <div class="pi-footer-legend">
             <span class="fw-bold text-dark">{{ __('Legend:') }}</span>
             <span><span class="legend-dot dot-verified"></span>{{ __('Verified') }}</span>
             <span><span class="legend-dot dot-pending"></span>{{ __('Pending') }}</span>
             <span><span class="legend-dot dot-rejected"></span>{{ __('Rejected') }}</span>
             <span><span class="legend-dot dot-empty"></span>{{ __('Not Uploaded') }}</span>
+            <span><span class="legend-dot dot-file-indicator"></span>{{ __('File Uploaded (Verify / Reject)') }}</span>
         </div>
 
-        {{-- PAGINATION --}}
         <div class="pi-pagination">
             <div class="pagination-info">
                 {{ __('Showing') }} <strong>{{ $periods->firstItem() ?? 0 }}</strong>–<strong>{{ $periods->lastItem() ?? 0 }}</strong>
@@ -493,6 +659,73 @@
 
     </div>
 </div>
+
+@if($permissions['verify'] ?? false)
+    <div class="modal fade" id="piQuickReviewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <form id="piQuickReviewForm" action="" method="POST">
+                    @csrf
+                    <input type="hidden" name="redirect_to" value="projects.index">
+                    <input type="hidden" name="status" id="piReviewStatusInput" value="verified">
+
+                    <div class="modal-header border-bottom py-3 px-4" style="background: #F8FAFC;">
+                        <div class="min-w-0">
+                            <h6 class="modal-title fw-bold mb-0 text-truncate" id="piReviewDocTitle" style="color: var(--brand-navy); font-size: 14px;">
+                                {{ __('Document Verification') }}
+                            </h6>
+                            <div class="text-secondary mt-1" id="piReviewSubtitle" style="font-size: 11.5px;">-</div>
+                        </div>
+                        <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
+                    </div>
+
+                    <div class="modal-body px-4 py-3" style="font-size: 12px;">
+                        <div class="p-2.5 px-3 py-2 mb-3 rounded-3 border d-flex align-items-center justify-content-between gap-2" style="background: #F8FAFC;">
+                            <div class="min-w-0">
+                                <div class="fw-semibold text-dark text-truncate" id="piReviewFileName" style="font-size: 12px;">-</div>
+                                <div class="text-secondary text-truncate" id="piReviewFileMeta" style="font-size: 11px;">-</div>
+                            </div>
+                            <a href="#" id="piReviewFileLink" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary flex-shrink-0" style="font-size: 11.5px;">
+                                <i class="bi bi-box-arrow-up-right"></i> {{ __('View File') }}
+                            </a>
+                        </div>
+
+                        <div id="piReviewPrevNoteBox" class="p-2 px-3 mb-3 rounded-2 border d-none" style="background: #FEF2F2; border-color: #FECACA !important; font-size: 11.5px; color: #991B1B;">
+                            <span class="fw-semibold">{{ __('Notes') }}:</span> <span id="piReviewPrevNoteText"></span>
+                        </div>
+
+                        <div>
+                            <label for="piReviewNotesInput" class="form-label fw-semibold text-secondary mb-1">
+                                {{ __('Notes') }}
+                                <span class="fw-normal text-muted" style="font-size: 11px;">({{ __('required if rejected') }})</span>
+                            </label>
+                            <textarea name="notes"
+                                      id="piReviewNotesInput"
+                                      rows="2"
+                                      class="form-control form-control-sm"
+                                      placeholder="{{ __('Optional notes...') }}"></textarea>
+                            <div id="piReviewNotesError" class="text-danger mt-1 d-none" style="font-size: 11px;">
+                                {{ __('Revision notes are required when a document is rejected.') }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-top py-2 px-4 d-flex justify-content-between" style="background: #F8FAFC;">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
+                        <div class="d-flex gap-2">
+                            <button type="button" id="piReviewRejectBtn" class="btn btn-sm btn-danger">
+                                <i class="bi bi-x-circle"></i> {{ __('Reject') }}
+                            </button>
+                            <button type="button" id="piReviewApproveBtn" class="btn btn-sm btn-success">
+                                <i class="bi bi-patch-check"></i> {{ __('Verify') }}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endif
 
 @endsection
 
@@ -628,7 +861,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Column visibility toggle (disimpan di localStorage)
     const STORAGE_KEY = 'biscomp_projects_hidden_cols_v1';
     const colCheckboxes = document.querySelectorAll('.js-col-toggle');
     const resetColsBtn = document.getElementById('resetColumnsBtn');
@@ -671,7 +903,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Client-side table sorting
     if (table) {
         const sortButtons = table.querySelectorAll('.sort-button');
         let currentSortColumn = -1;
@@ -745,12 +976,217 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Initialize freeze columns, action column & sticky header
     applyStickyHeader();
 
     window.addEventListener('resize', function () {
         applyFreezeColumns();
     });
+
+    function showQuickToast(message, type) {
+        let stack = document.querySelector('.bcomp-toast-stack');
+        if (!stack) {
+            stack = document.createElement('div');
+            stack.className = 'bcomp-toast-stack';
+            stack.setAttribute('aria-live', 'polite');
+            stack.setAttribute('aria-atomic', 'true');
+            document.body.appendChild(stack);
+        }
+
+        const isError = type === 'error';
+        const duration = isError ? 3400 : 2400;
+        const alertEl = document.createElement('div');
+        alertEl.className = 'alert ' + (isError ? 'alert-danger' : 'alert-success') + ' bcomp-auto-alert d-flex align-items-center gap-2';
+        alertEl.setAttribute('role', 'alert');
+        alertEl.style.setProperty('--alert-duration', duration + 'ms');
+
+        const icon = document.createElement('i');
+        icon.className = (isError ? 'bi bi-exclamation-circle-fill' : 'bi bi-check-circle-fill') + ' flex-shrink-0';
+        icon.style.fontSize = '14px';
+
+        const textEl = document.createElement('div');
+        textEl.className = 'flex-grow-1';
+        textEl.textContent = message;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'alert-close-btn';
+        closeBtn.setAttribute('aria-label', @json(__('Close')));
+        closeBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+
+        const track = document.createElement('div');
+        track.className = 'alert-countdown-track';
+        track.innerHTML = '<div class="alert-countdown-fill"></div>';
+
+        alertEl.appendChild(icon);
+        alertEl.appendChild(textEl);
+        alertEl.appendChild(closeBtn);
+        alertEl.appendChild(track);
+        stack.appendChild(alertEl);
+
+        let remaining = duration;
+        let startedAt = Date.now();
+        let dismissed = false;
+        let timerId = null;
+
+        function dismiss() {
+            if (dismissed) return;
+            dismissed = true;
+            clearTimeout(timerId);
+            alertEl.classList.add('is-dismissing');
+            setTimeout(function () { alertEl.remove(); }, 280);
+        }
+
+        function start() {
+            if (dismissed) return;
+            startedAt = Date.now();
+            alertEl.classList.remove('is-paused');
+            timerId = setTimeout(dismiss, remaining);
+        }
+
+        function pause() {
+            if (dismissed) return;
+            clearTimeout(timerId);
+            remaining = Math.max(0, remaining - (Date.now() - startedAt));
+            alertEl.classList.add('is-paused');
+        }
+
+        alertEl.addEventListener('mouseenter', pause);
+        alertEl.addEventListener('mouseleave', start);
+        closeBtn.addEventListener('click', dismiss);
+        start();
+    }
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const checkTitle = @json(__('Check to verify'));
+    const uncheckTitle = @json(__('Uncheck verification'));
+
+    document.addEventListener('click', async function (e) {
+        const btn = e.target.closest('.js-pi-toggle-checklist');
+        if (!btn || btn.disabled) return;
+
+        const url = btn.dataset.url;
+        if (!url) return;
+
+        const currentlyChecked = btn.dataset.checked === '1';
+        const nextChecked = !currentlyChecked;
+
+        btn.disabled = true;
+        btn.classList.add('is-loading');
+
+        try {
+            const res = await fetch(url, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ checked: nextChecked }),
+            });
+
+            const data = await res.json().catch(function () { return {}; });
+
+            if (!res.ok || !data.ok) {
+                showQuickToast(data.message || @json(__('Failed to update checklist.')), 'error');
+                return;
+            }
+
+            const isVerified = Boolean(data.checked);
+            btn.dataset.checked = isVerified ? '1' : '0';
+            btn.classList.toggle('document-verified', isVerified);
+            btn.classList.toggle('document-empty', !isVerified);
+            btn.title = isVerified ? uncheckTitle : checkTitle;
+            btn.setAttribute('aria-label', isVerified ? uncheckTitle : checkTitle);
+            btn.innerHTML = '<i class="bi ' + (isVerified ? 'bi-check-lg' : 'bi-dash') + '"></i>';
+
+            const td = btn.closest('td');
+            if (td) {
+                td.dataset.sortValue = isVerified ? '3' : '0';
+            }
+
+            const periodId = btn.dataset.periodId;
+            if (periodId && typeof data.compliance_percentage === 'number') {
+                const compTd = document.querySelector('td[data-period-compliance="' + periodId + '"]');
+                if (compTd) {
+                    compTd.dataset.sortValue = String(data.compliance_percentage);
+                    const pctEl = compTd.querySelector('.js-compliance-pct');
+                    const barEl = compTd.querySelector('.js-compliance-bar');
+                    if (pctEl) pctEl.textContent = data.compliance_percentage + '%';
+                    if (barEl) barEl.style.width = data.compliance_percentage + '%';
+                }
+            }
+
+            if (data.message) {
+                showQuickToast(data.message, 'success');
+            }
+        } catch (err) {
+            showQuickToast(@json(__('Failed to update checklist.')), 'error');
+        } finally {
+            btn.disabled = false;
+            btn.classList.remove('is-loading');
+        }
+    });
+
+    const reviewForm = document.getElementById('piQuickReviewForm');
+    const reviewStatusInput = document.getElementById('piReviewStatusInput');
+    const reviewDocTitle = document.getElementById('piReviewDocTitle');
+    const reviewSubtitle = document.getElementById('piReviewSubtitle');
+    const reviewFileName = document.getElementById('piReviewFileName');
+    const reviewFileMeta = document.getElementById('piReviewFileMeta');
+    const reviewFileLink = document.getElementById('piReviewFileLink');
+    const reviewPrevNoteBox = document.getElementById('piReviewPrevNoteBox');
+    const reviewPrevNoteText = document.getElementById('piReviewPrevNoteText');
+    const reviewNotesInput = document.getElementById('piReviewNotesInput');
+    const reviewNotesError = document.getElementById('piReviewNotesError');
+    const reviewApproveBtn = document.getElementById('piReviewApproveBtn');
+    const reviewRejectBtn = document.getElementById('piReviewRejectBtn');
+
+    document.addEventListener('click', function (e) {
+        const trigger = e.target.closest('.js-pi-review-doc');
+        if (!trigger || !reviewForm) return;
+
+        const d = trigger.dataset;
+        reviewForm.action = d.verifyUrl || '';
+        if (reviewDocTitle) reviewDocTitle.textContent = (d.docName || '-') + ' (' + (d.docUnit || '-') + ')';
+        if (reviewSubtitle) reviewSubtitle.textContent = (d.projectCode || '-') + ' • ' + (d.periodLabel || '') + ' • ' + (d.customerName || '-') + ' • ' + (d.statusLabel || '');
+        if (reviewFileName) reviewFileName.textContent = d.fileName || '-';
+        if (reviewFileMeta) reviewFileMeta.textContent = (d.uploader || '-') + ' • ' + (d.uploadedAt || '-');
+        if (reviewFileLink) reviewFileLink.href = d.previewUrl || '#';
+
+        if (reviewPrevNoteBox && reviewPrevNoteText) {
+            if (d.latestNote && d.latestNote.trim() !== '') {
+                reviewPrevNoteText.textContent = d.latestNote;
+                reviewPrevNoteBox.classList.remove('d-none');
+            } else {
+                reviewPrevNoteBox.classList.add('d-none');
+            }
+        }
+
+        if (reviewNotesInput) reviewNotesInput.value = '';
+        if (reviewNotesError) reviewNotesError.classList.add('d-none');
+    });
+
+    if (reviewApproveBtn && reviewForm && reviewStatusInput) {
+        reviewApproveBtn.addEventListener('click', function () {
+            if (reviewNotesError) reviewNotesError.classList.add('d-none');
+            reviewStatusInput.value = 'verified';
+            reviewForm.submit();
+        });
+    }
+
+    if (reviewRejectBtn && reviewForm && reviewStatusInput && reviewNotesInput) {
+        reviewRejectBtn.addEventListener('click', function () {
+            if (reviewNotesInput.value.trim() === '') {
+                if (reviewNotesError) reviewNotesError.classList.remove('d-none');
+                reviewNotesInput.focus();
+                return;
+            }
+            if (reviewNotesError) reviewNotesError.classList.add('d-none');
+            reviewStatusInput.value = 'rejected';
+            reviewForm.submit();
+        });
+    }
 });
 </script>
 @endpush

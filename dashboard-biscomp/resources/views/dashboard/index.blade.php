@@ -32,22 +32,20 @@
 
 @section('header-actions')
     @if(in_array(auth()->user()?->role?->code, ['ADMIN', 'UI'], true))
-        <button type="button"
-                class="btn btn-success btn-sm"
-                data-bs-toggle="modal"
-                data-bs-target="#annualReportExportModal">
+        <a href="{{ route('reports.annual.export', request()->only(['year'])) }}"
+           target="_blank"
+           rel="noopener"
+           class="btn btn-success btn-sm">
             <i class="bi bi-file-earmark-spreadsheet"></i>
             <span>{{ __('Annual Report') }}</span>
-        </button>
+        </a>
     @endif
 @endsection
 
 @section('content')
 
-    {{-- Custom Styling for Centered Tabs & Hover Effects --}}
     <div class="container-fluid px-0 dashboard-wrapper">
 
-        {{-- CENTERED NAV TABS --}}
         <div class="dashboard-tabs-wrapper">
             <ul class="nav nav-pills dashboard-tabs" id="dashboardTab" role="tablist">
                 <li class="nav-item" role="presentation">
@@ -68,24 +66,20 @@
             </ul>
         </div>
 
-        {{-- TAB CONTENT CONTAINER --}}
         <div class="tab-content" id="dashboardTabContent">
 
-            {{-- TAB 1: INCOMPLETE DATA --}}
             <div class="tab-pane fade {{ $activeTab === 'incomplete' ? 'show active' : '' }}" id="incomplete" role="tabpanel" aria-labelledby="incomplete-tab" tabindex="0">
                 <div class="dashboard-card-container">
                     @include('dashboard.tabs.incomplete')
                 </div>
             </div>
 
-            {{-- TAB 2: STATISTICS & CHARTS --}}
             <div class="tab-pane fade {{ $activeTab === 'statistics' ? 'show active' : '' }}" id="statistics" role="tabpanel" aria-labelledby="statistics-tab" tabindex="0">
                 <div class="dashboard-card-container">
                     @include('dashboard.tabs.statistics')
                 </div>
             </div>
 
-            {{-- TAB 3: MONITORING CHECKLIST --}}
             <div class="tab-pane fade {{ $activeTab === 'monitoring' ? 'show active' : '' }}" id="monitoring" role="tabpanel" aria-labelledby="monitoring-tab" tabindex="0">
                 <div class="dashboard-card-container">
                     @include('dashboard.tabs.monitoring')
@@ -101,7 +95,6 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
-    // Update breadcrumb & sinkronkan query ?tab=... saat berpindah tab dashboard
     const crumbCurrent = document.getElementById('dashboardBreadcrumbCurrent');
     const tabLabels = {
         'incomplete-tab': @json(__('Incomplete Data')),
@@ -134,7 +127,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const documentData = @json($documentChart);
 
-    // Singkatan nama dokumen pada sumbu X
     const labels = documentData.map(item => {
         const abbreviations = {
             'PROPOSAL': 'PROP',
